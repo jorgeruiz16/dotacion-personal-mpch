@@ -1,4 +1,4 @@
-# Tablero de Dotación de Personal · MPCH 2027–2030 (borrador v0.1)
+# Tablero de Dotación de Personal · MPCH 2027–2030 (borrador v0.2)
 Aplicación estática (HTML/CSS/JS) con la misma paleta del Tablero de Gestión de Compromisos.
 ## Archivos
 - index.html

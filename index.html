@@ -155,6 +155,9 @@ nav .badge{left:56%;top:5px;font-size:9.5px;line-height:15px;padding:0 5px;font-
 .opt{font-weight:500}
 .person .nm{font-weight:600}
 .card h2:after{width:24px;height:2px}
+
+.backbtn{display:inline-flex;align-items:center;gap:6px;background:#fff;color:var(--azul);border:1px solid var(--a35);border-radius:20px;padding:8px 14px;font:600 13px inherit;font-family:inherit;cursor:pointer;margin:0 0 12px}
+.backbtn:hover{background:var(--c20)}
 </style>
 </head>
 <body>
@@ -186,9 +189,10 @@ nav .badge{left:56%;top:5px;font-size:9.5px;line-height:15px;padding:0 5px;font-
     <div class="card full"><h2>Unidades orgánicas con mayor dotación<small>Las 10 principales según el filtro</small></h2><div id="c-uni"></div></div>
    </div>
   </div>
+  <div id="backbar" style="display:none"><button class="backbtn" id="back"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Volver al inicio</button></div>
   <div class="more" id="verwrap" style="margin:16px 0"><button class="btn" id="verlista">Ver listado del personal</button></div>
   <div id="list" style="display:none">
-   <div class="sec"><h2 id="ltitle">Personal</h2><span style="display:flex;gap:6px"><button class="btn ghost" id="hidelist">Ocultar</button><button class="btn ghost" id="share">Compartir</button></span></div>
+   <div class="sec"><h2 id="ltitle">Personal</h2><span style="display:flex;gap:6px"><button class="btn ghost" id="share">Compartir</button></span></div>
    <div class="cards" id="cards"></div>
    <table id="tbl"><thead><tr>
     <th data-k="nombres">Nombres y apellidos</th><th data-k="genero">Género</th><th data-k="edad">Edad</th><th data-k="mod">Modalidad</th><th data-k="unidad">Unidad orgánica</th><th data-k="organo">Órgano</th><th data-k="ini">Inicio</th><th data-k="fin">Término</th></tr></thead><tbody id="tb"></tbody></table>
@@ -223,7 +227,7 @@ const MODCOL={"D.L. 276":"#00528C","D.L. 728":"#202B43","D.L. 1057":"#F6A117","L
 const $=s=>document.querySelector(s);
 const norm=s=>(s||"").toString().normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
 const hoy=new Date();hoy.setHours(0,0,0,0);
-let SHOWLIST=false,DATA=[],DEMO=false,F={mod:[],org:[],uni:[],gen:[],est:[],q:"",emin:"",emax:""},LIM=30,SORT={k:"nombres",d:1};
+let WASVIS=false,SHOWLIST=false,DATA=[],DEMO=false,F={mod:[],org:[],uni:[],gen:[],est:[],q:"",emin:"",emax:""},LIM=30,SORT={k:"nombres",d:1};
 
 function parseCSV(t){const r=[];let row=[],c="",q=false;for(let i=0;i<t.length;i++){const ch=t[i];
  if(q){if(ch=='"'){if(t[i+1]=='"'){c+='"';i++}else q=false}else c+=ch}
@@ -295,10 +299,10 @@ const cnt=(a,f)=>{const m={};a.forEach(x=>{const k=f(x);m[k]=(m[k]||0)+1});retur
 const uniq=f=>[...new Set(DATA.map(f))].sort((a,b)=>a.localeCompare(b,"es"));
 function opts(k,vals,cls){return `<div class="opts">${vals.map(v=>`<span class="opt ${F[k].includes(v)?"on":""}" data-k="${k}" data-v="${v.replace(/"/g,"&quot;")}">${v}</span>`).join("")}</div>`}
 function filterHTML(){const mods=[...MODS,...uniq(p=>p.mod).filter(m=>!MODS.includes(m))].filter(m=>DATA.some(p=>p.mod==m));
- const orgs=uniq(p=>p.organo),unis=uniq(p=>p.unidad);
+ const orgs=uniq(p=>p.organo),unis=[...new Set(DATA.filter(p=>!F.org.length||F.org.includes(p.organo)).map(p=>p.unidad))].sort((a,b)=>a.localeCompare(b,"es"));
  return `<div class="fgrp"><label class="t">Buscar nombre, código o unidad</label><input type="search" id="fq" value="${F.q.replace(/"/g,"&quot;")}" placeholder="Escriba aquí…"></div>
  <div class="fgrp"><label class="t">Modalidad contractual</label>${opts("mod",mods)}</div>
- <div class="fgrp"><label class="t">Órgano</label>${opts("org",orgs)}</div>
+ <div class="fgrp"><label class="t">Órgano</label><select id="fo"><option value="">Todos</option>${orgs.map(o=>`<option ${F.org.length==1&&F.org[0]==o?"selected":""}>${o}</option>`).join("")}</select></div>
  <div class="fgrp"><label class="t">Unidad orgánica</label><select id="fu"><option value="">Todas</option>${unis.map(u=>`<option ${F.uni[0]==u?"selected":""}>${u}</option>`).join("")}</select></div>
  <div class="fgrp"><label class="t">Género</label>${opts("gen",["Femenino","Masculino"])}</div>
  <div class="fgrp"><label class="t">Estado del vínculo</label>${opts("est",["Vigente sin término","Vigente con término","Por vencer","Vencido","Por iniciar"])}</div>
@@ -307,6 +311,7 @@ function filterHTML(){const mods=[...MODS,...uniq(p=>p.mod).filter(m=>!MODS.incl
 function buildFilters(){const h=filterHTML();$("#side").innerHTML="<h2 style='margin-top:0;color:#00528C;font-size:15px'>Filtros</h2>"+h;$("#pbody").innerHTML=h;bind()}
 function bind(){document.querySelectorAll(".opt").forEach(e=>e.onclick=()=>{const k=e.dataset.k,v=e.dataset.v,a=F[k],i=a.indexOf(v);i<0?a.push(v):a.splice(i,1);sync(true)});
  document.querySelectorAll("#fq").forEach(e=>e.oninput=()=>{F.q=e.value;sync(false)});
+ document.querySelectorAll("#fo").forEach(e=>e.onchange=()=>{F.org=e.value?[e.value]:[];const ok=new Set(DATA.filter(p=>!F.org.length||F.org.includes(p.organo)).map(p=>p.unidad));F.uni=F.uni.filter(u=>ok.has(u));sync(true)});
  document.querySelectorAll("#fu").forEach(e=>e.onchange=()=>{F.uni=e.value?[e.value]:[];sync(true)});
  document.querySelectorAll("#fe1").forEach(e=>e.oninput=()=>{F.emin=e.value;sync(false)});
  document.querySelectorAll("#fe2").forEach(e=>e.oninput=()=>{F.emax=e.value;sync(false)});
@@ -322,7 +327,7 @@ function render(){const d=filt();
  kpis(d);bars("#c-mod",cnt(d,p=>p.mod),"mod",MODS);bars("#c-org",cnt(d,p=>p.organo),"org");
  gender(d);age(d);estado(d);antig(d);venc(d);
  const uc=Object.entries(cnt(d,p=>p.unidad)).sort((a,b)=>b[1]-a[1]).slice(0,10);barsRaw("#c-uni",uc,"uni");
- list(d);const vis=SHOWLIST||nF()>0;$("#list").style.display=vis?"":"none";$("#verwrap").style.display=vis?"none":"";$("#hidelist").style.display=nF()?"none":"";$("#verlista").textContent=`Ver listado del personal (${d.length})`}
+ list(d);const vis=SHOWLIST||nF()>0;$("#list").style.display=vis?"":"none";$("#backbar").style.display=vis?"":"none";$("#kpis").style.display=vis?"none":"";document.querySelector(".grid").style.display=vis?"none":"";if(vis&&!WASVIS)window.scrollTo({top:0});WASVIS=vis;$("#verwrap").style.display=vis?"none":"";$("#verlista").textContent=`Ver listado del personal (${d.length})`}
 function avg(a){return a.length?a.reduce((x,y)=>x+y,0)/a.length:0}
 function kpis(d){const t=d.length,f=d.filter(p=>p.genero=="Femenino").length,ed=d.filter(p=>p.edad!=null).map(p=>p.edad);
  const pv=d.filter(p=>p.est=="Por vencer").length,vx=d.filter(p=>p.est=="Vencido").length,perm=d.filter(p=>p.est=="Vigente sin término").length;
@@ -376,8 +381,8 @@ function list(d){const s=SORT;const a=d.slice().sort((x,y)=>{const A=s.k=="nombr
 document.querySelectorAll("th").forEach(t=>t.onclick=()=>{SORT=SORT.k==t.dataset.k?{k:t.dataset.k,d:-SORT.d}:{k:t.dataset.k,d:1};list(filt())});
 
 function go(w){if(w=="list"){SHOWLIST=true;render()}["home","list"].forEach(x=>{$("#n-"+x).classList.toggle("on",x==w)});
- if(w=="list")$("#list").scrollIntoView();else window.scrollTo({top:0})}
-$("#verlista").onclick=()=>go("list");$("#hidelist").onclick=()=>{SHOWLIST=false;render();window.scrollTo({top:0})};$("#n-home").onclick=()=>go("home");$("#n-list").onclick=()=>go("list");
+ window.scrollTo({top:0})}
+$("#verlista").onclick=()=>go("list");$("#back").onclick=()=>{clear();window.scrollTo({top:0})};$("#n-home").onclick=()=>go("home");$("#n-list").onclick=()=>go("list");
 $("#n-filt").onclick=()=>$("#panel").classList.add("open");
 $("#pclose").onclick=$("#papply").onclick=()=>{$("#panel").classList.remove("open");if(nF())go("list")};
 $("#pclear").onclick=clear;
