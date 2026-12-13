@@ -170,6 +170,7 @@ nav .badge{left:56%;top:5px;font-size:9.5px;line-height:15px;padding:0 5px;font-
 .casrow .dot{width:10px;height:10px;border-radius:3px}
 .casrow .cl{display:flex;flex-direction:column;font-size:13px}.casrow small{color:var(--gris);font-size:11px}
 .casrow .cn{text-align:right;font-weight:800;color:var(--azul);font-size:15px;display:flex;flex-direction:column}
+.casrow.zero{opacity:.55}.casrow.zero .cn{color:var(--gris)}
 </style>
 </head>
 <body>
@@ -227,7 +228,7 @@ nav .badge{left:56%;top:5px;font-size:9.5px;line-height:15px;padding:0 5px;font-
 /* ============ CONFIGURACIÓN ============ */
 const SHEET_ID="1WdKDwiBeXCq5trhMHYmvA2a0QVgEZFsLqu5-tGXsQa8";
 const SHEET_TAB="Hoja 1";
-const SHARE_URL="";            // p. ej. https://mpch.s.gy/dotacion
+const SHARE_URL="https://mpch.s.gy/personal";  // enlace corto que redirige a GitHub Pages
 const MOSTRAR_NOMBRES=true;    // false = muestra solo iniciales (versión pública)
 const DIAS_ALERTA=90;          // "por vencer" = término dentro de N días
 const EDAD_REF=65;             // referencia para "próximos a cumplir 65"
@@ -314,7 +315,7 @@ function filt(skip){return DATA.filter(p=>{
 const cnt=(a,f)=>{const m={};a.forEach(x=>{const k=f(x);m[k]=(m[k]||0)+1});return m};
 const uniq=f=>[...new Set(DATA.map(f))].sort((a,b)=>a.localeCompare(b,"es"));
 function opts(k,vals,cls){return `<div class="opts">${vals.map(v=>`<span class="opt ${F[k].includes(v)?"on":""}" data-k="${k}" data-v="${v.replace(/"/g,"&quot;")}">${v}</span>`).join("")}</div>`}
-function filterHTML(){const mods=[...MODS,...uniq(p=>p.mod).filter(m=>!MODS.includes(m))].filter(m=>DATA.some(p=>p.mod==m));
+function filterHTML(){const mods=[...MODS,...uniq(p=>p.mod).filter(m=>!MODS.includes(m))].filter(m=>DATA.some(p=>p.mod==m)||/1057 – (Indeterminado|Determinado|Confianza)$/.test(m));
  const orgs=uniq(p=>p.organo),unis=[...new Set(DATA.filter(p=>!F.org.length||F.org.includes(p.organo)).map(p=>p.unidad))].sort((a,b)=>a.localeCompare(b,"es"));
  return `<div class="fgrp"><label class="t">Buscar nombre, código o unidad</label><input type="search" id="fq" value="${F.q.replace(/"/g,"&quot;")}" placeholder="Escriba aquí…"></div>
  <div class="fgrp"><label class="t">Modalidad contractual</label>${opts("mod",mods)}</div>
@@ -340,7 +341,7 @@ function render(){const d=filt();
  const n=nF();const nb=$("#nb");nb.style.display=n?"":"none";nb.textContent=n;
  $("#chips").innerHTML=[...F.mod,...F.org,...F.uni,...F.gen,...F.est].map(v=>`<button class="chip" data-v="${v}">${v}</button>`).join("")+(F.q?`<button class="chip" data-q="1">“${F.q}”</button>`:"")+(F.emin!==""||F.emax!==""?`<button class="chip" data-e="1">Edad ${F.emin||0}–${F.emax||"+"}</button>`:"");
  document.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{if(c.dataset.q)F.q="";else if(c.dataset.e){F.emin="";F.emax=""}else for(const k of["mod","org","uni","gen","est"])F[k]=F[k].filter(x=>x!=c.dataset.v);sync(true)});
- kpis(d);bars("#c-mod",cnt(d,p=>p.mod),"mod",MODS);orgChart(d);casCard(d);
+ kpis(d);bars("#c-mod",withCas(cnt(d,p=>p.mod)),"mod",MODS);orgChart(d);casCard(d);
  gender(d);age(d);estado(d);antig(d);venc(d);
  list(d);const vis=SHOWLIST||nF()>0;$("#list").style.display=vis?"":"none";$("#backbar").style.display=vis?"":"none";$("#kpis").style.display=vis?"none":"";document.querySelector(".grid").style.display=vis?"none":"";if(vis&&!WASVIS)window.scrollTo({top:0});WASVIS=vis;$("#verwrap").style.display=vis?"none":"";$("#verlista").textContent=`Ver listado del personal (${d.length})`}
 function avg(a){return a.length?a.reduce((x,y)=>x+y,0)/a.length:0}
@@ -362,11 +363,12 @@ function bars(sel,o,key,order){let e=Object.entries(o);if(order)e.sort((a,b)=>(o
 function barsRaw(sel,e,key){const mx=Math.max(1,...e.map(x=>x[1]));const tot=e.reduce((s,x)=>s+x[1],0);
  $(sel).innerHTML=e.length?e.map(([k,v])=>`<div class="bar ${F[key].includes(k)?"act":""}" data-k="${key}" data-v="${k.replace(/"/g,"&quot;")}"><span>${k}</span><div class="t"><i style="width:${v/mx*100}%"></i></div><b>${v}</b></div>`).join(""):'<div class="empty">Sin datos</div>';
  document.querySelectorAll(sel+" .bar").forEach(b=>b.onclick=()=>{const a=F[b.dataset.k],v=b.dataset.v,i=a.indexOf(v);i<0?a.push(v):a.splice(i,1);sync(true)})}
+function withCas(o){["Indeterminado","Determinado","Confianza"].forEach(k=>{o["D.L. 1057 – "+k]=o["D.L. 1057 – "+k]||0});return o}
 function casCard(d){const T=[["D.L. 1057 – Indeterminado","Indeterminado","#00528C","Labores permanentes"],["D.L. 1057 – Determinado","Determinado","#F6A117","Suplencia o necesidad transitoria"],["D.L. 1057 – Confianza","Confianza","#202B43","Plazo determinado; exceptuado de la Ley 31131"],["D.L. 1057 – Sin precisar","Sin precisar","#8D9DA6","Falta indicar el tipo en la hoja"]];
- const c=cnt(d,p=>p.mod),tot=T.reduce((s,t)=>s+(c[t[0]]||0),0);$("#cas-card").style.display=tot?"":"none";if(!tot)return;
- const rows=T.filter(t=>c[t[0]]);
- $("#c-cas").innerHTML=`<div style="font-size:12px;margin-bottom:6px"><b>${tot}</b> servidores bajo el D.L. 1057</div><div class="stack">${rows.map(t=>`<i style="width:${c[t[0]]/tot*100}%;background:${t[2]}"></i>`).join("")}</div>`+
- rows.map(t=>`<div class="casrow ${F.mod.includes(t[0])?"act":""}" data-v="${t[0]}"><span class="dot" style="background:${t[2]}"></span><span class="cl"><b>${t[1]}</b><small>${t[3]}</small></span><span class="cn">${c[t[0]]}<small>${Math.round(c[t[0]]/tot*100)}%</small></span></div>`).join("");
+ const c=cnt(d,p=>p.mod),tot=T.reduce((s,t)=>s+(c[t[0]]||0),0);$("#cas-card").style.display=DATA.length?"":"none";
+ const rows=T.filter((t,i)=>i<3||c[t[0]]);
+ $("#c-cas").innerHTML=`<div style="font-size:12px;margin-bottom:6px"><b>${tot}</b> servidores bajo el D.L. 1057</div><div class="stack">${tot?rows.map(t=>`<i style="width:${(c[t[0]]||0)/tot*100}%;background:${t[2]}"></i>`).join(""):`<i style="width:100%;background:#E3E9EC"></i>`}</div>`+
+ rows.map(t=>`<div class="casrow ${F.mod.includes(t[0])?"act":""} ${c[t[0]]?"":"zero"}" data-v="${t[0]}"><span class="dot" style="background:${t[2]}"></span><span class="cl"><b>${t[1]}</b><small>${t[3]}</small></span><span class="cn">${c[t[0]]||0}<small>${Math.round((c[t[0]]||0)/(tot||1)*100)}%</small></span></div>`).join("");
  document.querySelectorAll("#c-cas .casrow").forEach(b=>b.onclick=()=>{const a=F.mod,v=b.dataset.v,i=a.indexOf(v);i<0?a.push(v):a.splice(i,1);sync(true)})}
 let ORGALL=false;
 function orgChart(d){const e=Object.entries(cnt(d,p=>p.organo)).sort((a,b)=>b[1]-a[1]);const n=e.length;
