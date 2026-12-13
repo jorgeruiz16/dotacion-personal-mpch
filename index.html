@@ -226,7 +226,7 @@ const MODS=["D.L. 276","D.L. 728","D.L. 1057","Ley Servir","FAG","Locación de s
 const MODCOL={"D.L. 276":"#00528C","D.L. 728":"#202B43","D.L. 1057":"#F6A117","Ley Servir":"#5BA7DB","FAG":"#8D9DA6","Locación de servicios":"#ADDAF6"};
 const $=s=>document.querySelector(s);
 const norm=s=>(s||"").toString().normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
-const hoy=new Date();hoy.setHours(0,0,0,0);
+let hoy=new Date();function setHoy(){hoy=new Date();hoy.setHours(0,0,0,0)}setHoy();
 let WASVIS=false,SHOWLIST=false,DATA=[],DEMO=false,F={mod:[],org:[],uni:[],gen:[],est:[],q:"",emin:"",emax:""},LIM=30,SORT={k:"nombres",d:1};
 
 function parseCSV(t){const r=[];let row=[],c="",q=false;for(let i=0;i<t.length;i++){const ch=t[i];
@@ -245,14 +245,18 @@ function canonGen(s){const n=norm(s);if(/^(f|fem)/.test(n))return "Femenino";if(
 function fmt(d){return d?d.toLocaleDateString("es-PE",{day:"2-digit",month:"2-digit",year:"numeric"}):"—"}
 function ini(n){return n.split(/\s+/).filter(Boolean).map(x=>x[0].toUpperCase()+".").join(" ")}
 
-function build(rows){const h=rows[0].map(norm).map(x=>x.replace(/[\s_]+/g,"-"));const ix=k=>h.indexOf(k);
+function calcEdad(n){if(!n||n>hoy||n.getFullYear()<1900)return null;let e=hoy.getFullYear()-n.getFullYear();const m=hoy.getMonth()-n.getMonth();if(m<0||(m==0&&hoy.getDate()<n.getDate()))e--;return e}
+function canonizar(vals){const m={},k=s=>norm(s).replace(/\s+/g," "),sc=s=>(/[áéíóúñ]/i.test(s)?2:0)+(/ (De|Del|La|Y|En|Para) /.test(s)?0:1);
+ vals.forEach(v=>{if(!v)return;const c=k(v);if(!(c in m)||sc(v)>sc(m[c]))m[c]=v});return v=>(v&&m[k(v)])||v}
+function build(rows){setHoy();const h=rows[0].map(norm).map(x=>x.replace(/[\s_]+/g,"-"));const ix=k=>h.indexOf(k);
  const g=(r,k)=>{const i=ix(k);return i<0?"":(r[i]||"").trim()};
+ const cOrg=canonizar(rows.slice(1).map(r=>g(r,"organo"))),cUni=canonizar(rows.slice(1).map(r=>g(r,"unidad-organica")));
  return rows.slice(1).map((r,i)=>{const ini_=pDate(g(r,"inicio-vinculo")),fin=pDate(g(r,"termino-vinculo"));
-  const edad=parseInt(g(r,"edad"),10);let est="Vigente sin término",dias=null;
+  const nac=pDate(g(r,"nacimiento")||g(r,"fecha-nacimiento")||g(r,"fecha-de-nacimiento")||g(r,"fecha-nac"));let edad=calcEdad(nac);if(edad==null){const e0=parseInt(g(r,"edad"),10);if(!isNaN(e0))edad=e0}let est="Vigente sin término",dias=null;
   if(fin){dias=Math.round((fin-hoy)/864e5);est=dias<0?"Vencido":dias<=DIAS_ALERTA?"Por vencer":"Vigente con término"}
   else if(ini_&&ini_>hoy)est="Por iniciar";
-  return{id:g(r,"codigo")||String(i+1),nombres:g(r,"nombres"),genero:canonGen(g(r,"genero")),edad:isNaN(edad)?null:edad,
-   mod:canonMod(g(r,"modalidad-contractual")),organo:g(r,"organo")||"Sin dato",unidad:g(r,"unidad-organica")||"Sin dato",ini:ini_,fin,est,dias}
+  return{id:g(r,"codigo")||String(i+1),nombres:g(r,"nombres"),genero:canonGen(g(r,"genero")),edad:edad,
+   mod:canonMod(g(r,"modalidad-contractual")),organo:cOrg(g(r,"organo"))||"Sin dato",unidad:cUni(g(r,"unidad-organica"))||"Sin unidad orgánica",ini:ini_,fin,est,dias}
  }).filter(p=>p.nombres)}
 
 function demo(){const N=["Ana","Luis","Rosa","Carlos","Marta","José","Elena","Pedro","Luz","Miguel","Sofía","Juan"],A=["Culqui","Pérez","Torres","Vargas","Rojas","Chávez","Mendoza","Huamán","Silva","Quispe"];
@@ -338,9 +342,9 @@ function kpis(d){const t=d.length,f=d.filter(p=>p.genero=="Femenino").length,ed=
  ["Por vencer",pv,`término en ≤ ${DIAS_ALERTA} días`,"o click","est","Por vencer"],
  ["Vencidos",vx,"fecha de término pasada","r click","est","Vencido"],
  ["Mujeres",t?Math.round(f/t*100)+"%":"0%",f+" de "+t,""],
- ["Edad promedio",ed.length?avg(ed).toFixed(1):"—","años",""],
+ ["Edad promedio",ed.length?avg(ed).toFixed(1):"—","años · "+ed.length+" de "+t+" con dato",""],
  ["Antigüedad media",ant.toFixed(1),"años de vínculo",""],
- [`Edad ≥ ${EDAD_REF-5}`,may,`cercanos a los ${EDAD_REF} años`,"o"]];
+ [`Edad ≥ ${EDAD_REF-5}`,may,`${ed.length} de ${t} con fecha de nacimiento`,"o"]];
  $("#kpis").innerHTML=k.map(x=>`<div class="kpi ${x[3]||""}" ${x[4]?`data-k="${x[4]}" data-v="${x[5]}"`:""}><div class="v">${x[1]}</div><div class="l">${x[0]}</div><div class="n">${x[2]}</div></div>`).join("");
  document.querySelectorAll(".kpi.click").forEach(e=>e.onclick=()=>{F.est=[e.dataset.v];sync(true);go("list")})}
 function bars(sel,o,key,order){let e=Object.entries(o);if(order)e.sort((a,b)=>(order.indexOf(a[0])+99)%99-(order.indexOf(b[0])+99)%99||b[1]-a[1]);else e.sort((a,b)=>b[1]-a[1]);barsRaw(sel,e,key)}
@@ -357,7 +361,7 @@ function age(d){const B=[];for(let a=20;a<70;a+=5)B.push([a,a+4]);const rows=B.m
  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%">`;rows.slice().reverse().forEach((r,i)=>{const y=i*22+4,wf=r.f/mx*(c-36),wm=r.m/mx*(c-36);
   s+=`<rect x="${c-18-wf}" y="${y}" width="${wf}" height="16" rx="3" fill="${COL.azul}"/><rect x="${c+18}" y="${y}" width="${wm}" height="16" rx="3" fill="${COL.nar}"/><text x="${c}" y="${y+12}" font-size="9.5" text-anchor="middle" fill="${COL.navy}">${r.l}</text>`;
   if(r.f)s+=`<text x="${c-22-wf}" y="${y+12}" font-size="9.5" text-anchor="end" fill="${COL.navy}">${r.f}</text>`;if(r.m)s+=`<text x="${c+22+wm}" y="${y+12}" font-size="9.5" fill="${COL.navy}">${r.m}</text>`});
- s+=`<text x="4" y="${H-3}" font-size="10" fill="${COL.azul}" font-weight="700">Femenino</text><text x="${W-4}" y="${H-3}" font-size="10" text-anchor="end" fill="#B8740A" font-weight="700">Masculino</text></svg>`;$("#c-edad").innerHTML=s}
+ s+=`<text x="4" y="${H-3}" font-size="10" fill="${COL.azul}" font-weight="700">Femenino</text><text x="${W-4}" y="${H-3}" font-size="10" text-anchor="end" fill="#B8740A" font-weight="700">Masculino</text></svg>`;const sin=d.filter(p=>p.edad==null).length;$("#c-edad").innerHTML=s+(sin?`<div style="font-size:11px;color:#8D9DA6;margin-top:6px">${sin} sin fecha de nacimiento registrada</div>`:"")}
 function estado(d){const c=cnt(d,p=>p.est),cl={"Vigente sin término":["st-v"],"Vigente con término":["st-v"],"Por vencer":["st-p"],"Vencido":["st-x"],"Por iniciar":["st-i"]};
  barsRaw("#c-est",Object.entries(c).sort((a,b)=>b[1]-a[1]),"est")}
 function antig(d){const R=[["< 1 año",0,1],["1–3 años",1,3],["3–5 años",3,5],["5–10 años",5,10],["10–20 años",10,20],["> 20 años",20,99]];
