@@ -1,4 +1,4 @@
-# Tablero de Dotación de Personal · MPCH 2027–2030 (borrador v0.4)
+# Tablero de Dotación de Personal · MPCH 2027–2030 (borrador v0.5)
 Aplicación estática (HTML/CSS/JS) con la misma paleta del Tablero de Gestión de Compromisos.
 ## Archivos
 - index.html
@@ -12,3 +12,5 @@ Fechas dd/mm/aaaa. Término vacío = vínculo sin fecha de término. El DNI nunc
 Configuración al inicio del script: MOSTRAR_NOMBRES, DIAS_ALERTA, SHARE_URL.
 
 La edad se calcula en el navegador a partir de `nacimiento` (dd/mm/aaaa) con la fecha del día en que se consulta; no se guarda en la hoja.
+
+D.L. 1057: escriba en `modalidad-contractual` «CAS indeterminado», «CAS determinado» o «CAS confianza» (también sirve «D.L. 1057 – Confianza», etc.). Si solo dice «CAS» o «D.L. 1057», se clasifica como «Sin precisar».

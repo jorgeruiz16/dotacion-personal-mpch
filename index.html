@@ -164,6 +164,12 @@ nav .badge{left:56%;top:5px;font-size:9.5px;line-height:15px;padding:0 5px;font-
 .person .nm{display:flex;align-items:center}.person .nm .gi{vertical-align:middle}
 .linkbtn{display:block;margin:10px auto 0;background:none;border:0;color:var(--azul);font:600 13px inherit;font-family:inherit;cursor:pointer;padding:6px 10px;border-radius:16px}
 .linkbtn:hover{background:var(--c20)}
+
+.casrow{display:grid;grid-template-columns:12px 1fr auto;gap:10px;align-items:center;padding:8px 6px;border-radius:10px;cursor:pointer;margin-top:4px}
+.casrow:hover,.casrow.act{background:var(--c20)}.casrow.act{outline:2px solid var(--naranja)}
+.casrow .dot{width:10px;height:10px;border-radius:3px}
+.casrow .cl{display:flex;flex-direction:column;font-size:13px}.casrow small{color:var(--gris);font-size:11px}
+.casrow .cn{text-align:right;font-weight:800;color:var(--azul);font-size:15px;display:flex;flex-direction:column}
 </style>
 </head>
 <body>
@@ -186,6 +192,7 @@ nav .badge{left:56%;top:5px;font-size:9.5px;line-height:15px;padding:0 5px;font-
    <div class="kpis" id="kpis"></div>
    <div class="grid">
     <div class="card"><h2>Modalidad contractual<small>Toque una barra para filtrar</small></h2><div id="c-mod"></div></div>
+    <div class="card" id="cas-card"><h2>Régimen D.L. 1057 (CAS)<small>Indeterminado, determinado y de confianza</small></h2><div id="c-cas"></div></div>
     <div class="card"><h2>Dotación por órgano<small>Según estructura del ROF</small></h2><div id="c-org"></div></div>
     <div class="card"><h2>Género<small>Distribución general y por modalidad</small></h2><div id="c-gen"></div></div>
     <div class="card"><h2>Estructura por edad<small>Rangos quinquenales por género</small></h2><div class="chartbox" id="c-edad"></div></div>
@@ -227,7 +234,7 @@ const EDAD_REF=65;             // referencia para "próximos a cumplir 65"
 const REFRESH_MS=300000;
 /* ======================================= */
 const COL={azul:"#00528C",cel:"#ADDAF6",navy:"#202B43",gris:"#8D9DA6",nar:"#F6A117"};
-const MODS=["D.L. 276","D.L. 728","D.L. 1057","Ley Servir","FAG","Locación de servicios"];
+const MODS=["D.L. 276","D.L. 728","D.L. 1057 – Indeterminado","D.L. 1057 – Determinado","D.L. 1057 – Confianza","D.L. 1057 – Sin precisar","Ley Servir","FAG","Locación de servicios"];
 const MODCOL={"D.L. 276":"#00528C","D.L. 728":"#202B43","D.L. 1057":"#F6A117","Ley Servir":"#5BA7DB","FAG":"#8D9DA6","Locación de servicios":"#ADDAF6"};
 const $=s=>document.querySelector(s);
 const norm=s=>(s||"").toString().normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
@@ -243,7 +250,7 @@ function pDate(s){if(s==null)return null;s=String(s).trim();if(!s)return null;le
  if(m=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/)){let y=+m[3];if(y<100)y+=2000;return new Date(y,m[2]-1,+m[1])}
  const d=new Date(s);return isNaN(d)?null:d}
 function canonMod(s){const n=norm(s);if(!n)return "Sin dato";
- if(/276/.test(n))return "D.L. 276";if(/728/.test(n))return "D.L. 728";if(/1057|\bcas\b/.test(n))return "D.L. 1057";
+ if(/276/.test(n))return "D.L. 276";if(/728/.test(n))return "D.L. 728";if(/1057|\bcas\b/.test(n))return /confianza/.test(n)?"D.L. 1057 – Confianza":/indetermin|indefinid|permanente/.test(n)?"D.L. 1057 – Indeterminado":/determin|plazo fijo|suplencia|transitori/.test(n)?"D.L. 1057 – Determinado":"D.L. 1057 – Sin precisar";
  if(/servir|30057|servicio civil/.test(n))return "Ley Servir";if(/\bfag\b|apoyo gerencial/.test(n))return "FAG";
  if(/locaci|tercero|\bos\b|servicios/.test(n))return "Locación de servicios";return s.trim()}
 function canonGen(s){const n=norm(s);if(/^(f|fem)/.test(n))return "Femenino";if(/^(m|mas)/.test(n))return "Masculino";return "No indica"}
@@ -333,7 +340,7 @@ function render(){const d=filt();
  const n=nF();const nb=$("#nb");nb.style.display=n?"":"none";nb.textContent=n;
  $("#chips").innerHTML=[...F.mod,...F.org,...F.uni,...F.gen,...F.est].map(v=>`<button class="chip" data-v="${v}">${v}</button>`).join("")+(F.q?`<button class="chip" data-q="1">“${F.q}”</button>`:"")+(F.emin!==""||F.emax!==""?`<button class="chip" data-e="1">Edad ${F.emin||0}–${F.emax||"+"}</button>`:"");
  document.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{if(c.dataset.q)F.q="";else if(c.dataset.e){F.emin="";F.emax=""}else for(const k of["mod","org","uni","gen","est"])F[k]=F[k].filter(x=>x!=c.dataset.v);sync(true)});
- kpis(d);bars("#c-mod",cnt(d,p=>p.mod),"mod",MODS);orgChart(d);
+ kpis(d);bars("#c-mod",cnt(d,p=>p.mod),"mod",MODS);orgChart(d);casCard(d);
  gender(d);age(d);estado(d);antig(d);venc(d);
  list(d);const vis=SHOWLIST||nF()>0;$("#list").style.display=vis?"":"none";$("#backbar").style.display=vis?"":"none";$("#kpis").style.display=vis?"none":"";document.querySelector(".grid").style.display=vis?"none":"";if(vis&&!WASVIS)window.scrollTo({top:0});WASVIS=vis;$("#verwrap").style.display=vis?"none":"";$("#verlista").textContent=`Ver listado del personal (${d.length})`}
 function avg(a){return a.length?a.reduce((x,y)=>x+y,0)/a.length:0}
@@ -355,6 +362,12 @@ function bars(sel,o,key,order){let e=Object.entries(o);if(order)e.sort((a,b)=>(o
 function barsRaw(sel,e,key){const mx=Math.max(1,...e.map(x=>x[1]));const tot=e.reduce((s,x)=>s+x[1],0);
  $(sel).innerHTML=e.length?e.map(([k,v])=>`<div class="bar ${F[key].includes(k)?"act":""}" data-k="${key}" data-v="${k.replace(/"/g,"&quot;")}"><span>${k}</span><div class="t"><i style="width:${v/mx*100}%"></i></div><b>${v}</b></div>`).join(""):'<div class="empty">Sin datos</div>';
  document.querySelectorAll(sel+" .bar").forEach(b=>b.onclick=()=>{const a=F[b.dataset.k],v=b.dataset.v,i=a.indexOf(v);i<0?a.push(v):a.splice(i,1);sync(true)})}
+function casCard(d){const T=[["D.L. 1057 – Indeterminado","Indeterminado","#00528C","Labores permanentes"],["D.L. 1057 – Determinado","Determinado","#F6A117","Suplencia o necesidad transitoria"],["D.L. 1057 – Confianza","Confianza","#202B43","Plazo determinado; exceptuado de la Ley 31131"],["D.L. 1057 – Sin precisar","Sin precisar","#8D9DA6","Falta indicar el tipo en la hoja"]];
+ const c=cnt(d,p=>p.mod),tot=T.reduce((s,t)=>s+(c[t[0]]||0),0);$("#cas-card").style.display=tot?"":"none";if(!tot)return;
+ const rows=T.filter(t=>c[t[0]]);
+ $("#c-cas").innerHTML=`<div style="font-size:12px;margin-bottom:6px"><b>${tot}</b> servidores bajo el D.L. 1057</div><div class="stack">${rows.map(t=>`<i style="width:${c[t[0]]/tot*100}%;background:${t[2]}"></i>`).join("")}</div>`+
+ rows.map(t=>`<div class="casrow ${F.mod.includes(t[0])?"act":""}" data-v="${t[0]}"><span class="dot" style="background:${t[2]}"></span><span class="cl"><b>${t[1]}</b><small>${t[3]}</small></span><span class="cn">${c[t[0]]}<small>${Math.round(c[t[0]]/tot*100)}%</small></span></div>`).join("");
+ document.querySelectorAll("#c-cas .casrow").forEach(b=>b.onclick=()=>{const a=F.mod,v=b.dataset.v,i=a.indexOf(v);i<0?a.push(v):a.splice(i,1);sync(true)})}
 let ORGALL=false;
 function orgChart(d){const e=Object.entries(cnt(d,p=>p.organo)).sort((a,b)=>b[1]-a[1]);const n=e.length;
  barsRaw("#c-org",ORGALL?e:e.slice(0,5),"org");
