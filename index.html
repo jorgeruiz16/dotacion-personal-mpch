@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<title>Tablero de Dotación de Personal · MPCH 2027–2030</title>
+<link rel="icon" href="assets/logo-vertical.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--azul:#00528C;--celeste:#ADDAF6;--navy:#202B43;--gris:#8D9DA6;--naranja:#F6A117;--fondo:#F2F7FB;--blanco:#fff;--borde:#DCE6EE;--ok:#2E8B57;--alerta:#F6A117;--riesgo:#C0392B;--r:14px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--fondo);color:var(--navy);padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+header{background:linear-gradient(135deg,var(--azul),var(--navy));color:#fff;padding:14px 16px 18px;padding-top:calc(14px + env(safe-area-inset-top))}
+.hwrap{max-width:1280px;margin:auto}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.brand img{height:34px;max-width:55%;object-fit:contain}
+.brand .fecha{margin-left:auto;font-size:11px;opacity:.85;text-align:right}
+h1{font-size:20px;margin:4px 0 2px;line-height:1.2}
+.sub{font-size:13px;color:var(--celeste)}
+.banner{background:var(--naranja);color:var(--navy);font-size:12px;padding:8px 14px;text-align:center;font-weight:600}
+main{max-width:1280px;margin:auto;padding:14px 12px}
+.layout{display:block}
+aside{display:none}
+.card{background:var(--blanco);border:1px solid var(--borde);border-radius:var(--r);padding:14px;box-shadow:0 1px 3px rgba(32,43,67,.06)}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px}
+.kpi{background:var(--blanco);border:1px solid var(--borde);border-left:5px solid var(--azul);border-radius:var(--r);padding:10px 12px;cursor:default}
+.kpi.click{cursor:pointer}.kpi.click:active{transform:scale(.98)}
+.kpi .v{font-size:26px;font-weight:800;color:var(--azul);line-height:1.1}
+.kpi .l{font-size:12px;color:var(--navy);font-weight:600}
+.kpi .n{font-size:11px;color:var(--gris)}
+.kpi.o{border-left-color:var(--naranja)}.kpi.o .v{color:#B8740A}
+.kpi.r{border-left-color:var(--riesgo)}.kpi.r .v{color:var(--riesgo)}
+.kpi.c{border-left-color:var(--celeste)}
+.grid{display:grid;grid-template-columns:1fr;gap:12px}
+.card h2{font-size:14px;margin:0 0 10px;color:var(--azul)}
+.card h2 small{display:block;font-weight:400;color:var(--gris);font-size:11px}
+.bar{display:grid;grid-template-columns:minmax(90px,38%) 1fr 36px;gap:8px;align-items:center;margin:6px 0;font-size:12px;cursor:pointer}
+.bar .t{height:16px;background:#EAF1F6;border-radius:8px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--azul);border-radius:8px;transition:width .4s}
+.bar.act .t i{background:var(--naranja)}.bar.act span:first-child{font-weight:700}
+.bar b{text-align:right}
+.stack{display:flex;height:22px;border-radius:11px;overflow:hidden;margin:6px 0}
+.stack i{display:block;height:100%}
+.leg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px}
+.leg span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:5px}
+.chartbox{width:100%;overflow:hidden}
+svg text{font-family:inherit}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.chip{background:var(--celeste);color:var(--navy);border-radius:20px;padding:5px 10px;font-size:12px;font-weight:600;border:0;cursor:pointer}
+.chip:after{content:" ✕";color:var(--azul)}
+.sec{margin:18px 0 8px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sec h2{margin:0;font-size:16px;color:var(--navy)}
+.btn{background:var(--azul);color:#fff;border:0;border-radius:10px;padding:9px 14px;font-size:13px;font-weight:600;cursor:pointer}
+.btn.sec2{background:var(--celeste);color:var(--navy)}
+.btn.ghost{background:transparent;color:var(--azul);border:1px solid var(--azul)}
+.person{background:#fff;border:1px solid var(--borde);border-radius:var(--r);padding:10px 12px;margin-bottom:8px}
+.person .nm{font-weight:700;font-size:14px}
+.person .meta{font-size:12px;color:#4a5668;margin-top:3px}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;background:var(--celeste);color:var(--navy);margin-right:4px}
+.st-v{background:#D8F0E2;color:#1d6b43}.st-p{background:#FDE8C2;color:#8a5600}.st-x{background:#F7D6D2;color:#8f2418}.st-i{background:#E3E9EF;color:var(--navy)}
+table{display:none;width:100%;border-collapse:collapse;font-size:12.5px;background:#fff;border-radius:var(--r);overflow:hidden}
+th{background:var(--azul);color:#fff;text-align:left;padding:9px 8px;position:sticky;top:0;cursor:pointer;white-space:nowrap}
+td{padding:8px;border-bottom:1px solid var(--borde);vertical-align:top}
+tr:nth-child(even) td{background:#F8FBFD}
+.more{text-align:center;margin:10px 0}
+.fgrp{margin-bottom:14px}
+.fgrp label.t{display:block;font-size:12px;font-weight:700;color:var(--azul);margin-bottom:5px}
+select,input[type=search],input[type=number]{width:100%;padding:10px;border:1px solid var(--borde);border-radius:10px;font-size:14px;background:#fff;color:var(--navy)}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opt{padding:7px 11px;border-radius:18px;border:1px solid var(--borde);background:#fff;font-size:12.5px;cursor:pointer;color:var(--navy)}
+.opt.on{background:var(--azul);color:#fff;border-color:var(--azul)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--borde);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:20}
+nav button{flex:1;border:0;background:none;padding:9px 4px;font-size:11px;color:var(--gris);font-weight:600;position:relative}
+nav button .ic{display:block;font-size:19px}
+nav button.on{color:var(--azul)}
+nav .badge{position:absolute;top:4px;left:55%;background:var(--naranja);color:var(--navy);border-radius:10px;font-size:10px;padding:0 6px}
+#panel{position:fixed;inset:0;background:var(--fondo);z-index:30;display:none;flex-direction:column}
+#panel.open{display:flex}
+#panel .ph{background:var(--azul);color:#fff;padding:14px 16px;padding-top:calc(14px + env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:center;font-weight:700}
+#panel .pb{flex:1;overflow:auto;padding:14px}
+#panel .pf{padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;border-top:1px solid var(--borde);background:#fff}
+#panel .pf .btn{flex:1}
+footer{max-width:1280px;margin:20px auto;padding:0 14px;font-size:11px;color:var(--gris);line-height:1.5}
+.empty{text-align:center;color:var(--gris);padding:24px;font-size:13px}
+@media(min-width:700px){.kpis{grid-template-columns:repeat(4,1fr)}.grid{grid-template-columns:1fr 1fr}h1{font-size:24px}.full{grid-column:1/-1}}
+@media(min-width:1000px){
+ body{padding-bottom:0}nav{display:none}
+ .layout{display:grid;grid-template-columns:270px 1fr;gap:16px;align-items:start}
+ aside{display:block;position:sticky;top:10px;max-height:calc(100vh - 20px);overflow:auto}
+ .kpis{grid-template-columns:repeat(4,1fr)}
+ table{display:table}.cards{display:none}
+ #panel{display:none!important}.onlymobile{display:none!important}
+ .grid.g3{grid-template-columns:1fr 1fr 1fr}
+}
+
+:root{--panel:#D8EEFB;--a75:#4080AF;--a55:#74A5C8;--a35:#A5C3DA;--a20:#CCDCE8;--c75:#B9E0F8;--c55:#D0EBFA;--c35:#E4F4FC;--c20:#EEF8FD;--fondo:#F4F9FD;--r:12px}
+body{font-family:"DM Sans",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--fondo)}
+header{background:#fff;color:var(--navy);padding:12px 16px 0;border-bottom:0}
+.brand{margin-bottom:10px}.brand img{height:44px;max-width:62%}
+.brand .fecha{color:var(--gris);font-size:11px;line-height:1.35}
+.hero{background:var(--panel);margin:0 -16px;padding:18px 16px 20px}
+.hero .hwrap{position:relative}
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--navy);text-transform:uppercase}
+h1{color:var(--azul);font-size:26px;font-weight:800;margin:8px 0 0;padding-bottom:10px;position:relative;display:inline-block}
+h1:after{content:"";position:absolute;left:0;bottom:0;width:100%;height:5px;background:var(--azul);border-radius:3px}
+.sub{color:var(--navy);font-size:14px;margin-top:10px;max-width:560px}
+.hero img.esl{position:absolute;right:0;bottom:-4px;height:56px;display:none}
+.kpi{border:0;border-top:4px solid var(--azul);border-radius:var(--r);box-shadow:0 2px 8px rgba(0,82,140,.08)}
+.kpi.c{border-top-color:var(--celeste)}.kpi.o{border-top-color:var(--naranja)}.kpi.o .v{color:var(--navy)}
+.kpi.r{border-top-color:var(--navy)}.kpi.r .v{color:var(--navy)}
+.kpi .v{font-weight:800}.kpi .l{color:var(--navy)}.kpi .n{color:var(--gris)}
+.card{border:0;border-radius:var(--r);box-shadow:0 2px 8px rgba(0,82,140,.07)}
+.card h2{color:var(--azul);font-weight:800;font-size:15px;padding-bottom:6px;margin-bottom:12px;position:relative}
+.card h2:after{content:"";display:block;width:34px;height:3px;background:var(--naranja);border-radius:2px;margin-top:6px}
+.bar .t{background:var(--c35)}.bar .t i{background:linear-gradient(90deg,var(--azul),var(--a75))}
+.bar.act .t i{background:var(--naranja)}
+.chip{background:var(--azul);color:#fff}.chip:after{color:var(--celeste)}
+.btn{background:var(--azul)}.btn.sec2{background:var(--celeste);color:var(--navy)}
+.tag{background:var(--c75);color:var(--azul)}
+.st-v{background:var(--a20);color:var(--azul)}.st-p{background:var(--naranja);color:var(--navy)}
+.st-x{background:var(--navy);color:#fff}.st-i{background:#E3E9EC;color:#5b6a73}
+.person{border:0;border-left:4px solid var(--celeste);box-shadow:0 1px 4px rgba(0,82,140,.08)}
+.person .nm{color:var(--navy)}
+th{background:var(--azul)}tr:nth-child(even) td{background:var(--c20)}
+.opt.on{background:var(--azul);border-color:var(--azul)}.opt{border-color:var(--a20)}
+nav{border-top:3px solid var(--celeste);box-shadow:0 -4px 14px rgba(32,43,67,.08)}
+nav button.on{color:var(--azul)}nav button.on:before{content:"";position:absolute;top:-3px;left:25%;right:25%;height:3px;background:var(--azul)}
+#panel .ph{background:var(--panel);color:var(--azul)}
+aside h2{color:var(--azul)}
+.banner{background:var(--naranja);color:var(--navy)}
+.pie{display:flex;align-items:center;gap:14px;max-width:1280px;margin:24px auto 0;padding:14px;border-top:1px solid var(--a20)}
+.pie img{height:46px}
+@media(min-width:700px){h1{font-size:34px}.hero img.esl{display:block}.brand img{height:54px}}
+@media(min-width:1000px){.hero{margin:0 calc(-50vw + 50%);padding:26px calc(50vw - 50% + 16px)}}
+
+.brand .actions{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.rbtn{display:inline-flex;align-items:center;gap:6px;background:var(--azul);color:#fff;border:0;border-radius:20px;padding:8px 14px;font:700 13px inherit;font-family:inherit;cursor:pointer;box-shadow:0 2px 6px rgba(0,82,140,.25)}
+.rbtn:active{transform:scale(.97)}.rbtn:disabled{opacity:.75;cursor:wait}
+.rbtn .ri{font-size:17px;display:inline-block;line-height:1}
+.rbtn.busy .ri{animation:giro .9s linear infinite}
+@keyframes giro{to{transform:rotate(360deg)}}
+.fecha{text-align:right}.fecha.ok{color:var(--azul)!important}.fecha.warn{color:#B8740A!important}.fecha.err{color:var(--navy)!important;font-weight:700}
+@media(max-width:420px){.rbtn .rt{display:none}.rbtn{padding:8px 11px}.brand img{max-width:50%}}
+</style>
+</head>
+<body>
+<header><div class="hwrap">
+ <div class="brand"><img src="assets/logo-horizontal.png" alt="Municipalidad Provincial de Chachapoyas">
+ <div class="actions"><button class="rbtn" id="refresh" title="Actualizar datos ahora" aria-label="Actualizar datos"><span class="ri">⟳</span><span class="rt">Actualizar</span></button><div class="fecha" id="upd">Cargando…</div></div></div></div>
+ <div class="hero"><div class="hwrap">
+ <div class="eyebrow">Recursos humanos · Gobierno Provincial 2027–2030</div>
+ <h1>Tablero de Dotación de Personal</h1>
+ <div class="sub">Cómo está compuesto el equipo humano de la municipalidad, para decidir con información oportuna.</div>
+ <img class="esl" src="assets/eslogan.png" alt="Juntos haciendo historia">
+ </div></div>
+</header>
+<div id="banner"></div>
+
+<main><div class="layout">
+ <aside class="card" id="side"></aside>
+ <div>
+  <div id="view-home">
+   <div class="chips" id="chips"></div>
+   <div class="kpis" id="kpis"></div>
+   <div class="grid">
+    <div class="card"><h2>Modalidad contractual<small>Toque una barra para filtrar</small></h2><div id="c-mod"></div></div>
+    <div class="card"><h2>Dotación por órgano<small>Según estructura del ROF</small></h2><div id="c-org"></div></div>
+    <div class="card"><h2>Género<small>Distribución general y por modalidad</small></h2><div id="c-gen"></div></div>
+    <div class="card"><h2>Estructura por edad<small>Rangos quinquenales por género</small></h2><div class="chartbox" id="c-edad"></div></div>
+    <div class="card"><h2>Estado del vínculo</h2><div id="c-est"></div></div>
+    <div class="card"><h2>Antigüedad<small>Años desde el inicio del vínculo</small></h2><div id="c-ant"></div></div>
+    <div class="card full"><h2>Vencimientos de vínculo<small>Próximos 12 meses · contratos con fecha de término</small></h2><div class="chartbox" id="c-venc"></div></div>
+    <div class="card full"><h2>Unidades orgánicas con mayor dotación<small>Las 10 principales según el filtro</small></h2><div id="c-uni"></div></div>
+   </div>
+  </div>
+  <div id="list">
+   <div class="sec"><h2 id="ltitle">Personal</h2><button class="btn ghost" id="share">Compartir</button></div>
+   <div class="cards" id="cards"></div>
+   <table id="tbl"><thead><tr>
+    <th data-k="nombres">Nombres y apellidos</th><th data-k="genero">Género</th><th data-k="edad">Edad</th><th data-k="mod">Modalidad</th><th data-k="unidad">Unidad orgánica</th><th data-k="organo">Órgano</th><th data-k="ini">Inicio</th><th data-k="fin">Término</th></tr></thead><tbody id="tb"></tbody></table>
+   <div class="more" id="more"></div>
+  </div>
+ </div>
+</div></main>
+<div class="pie"><img src="assets/eslogan.png" alt="Juntos haciendo historia"><div id="foot" style="font-size:11px;color:#8D9DA6;line-height:1.5"></div></div>
+
+<nav>
+ <button id="n-home" class="on"><span class="ic">📊</span>Resumen</button>
+ <button id="n-list"><span class="ic">👥</span>Personal</button>
+ <button id="n-filt"><span class="ic">⚙️</span>Filtros<span class="badge" id="nb" style="display:none"></span></button>
+</nav>
+<div id="panel"><div class="ph"><span>Filtros</span><button class="btn sec2" id="pclose">Cerrar</button></div>
+ <div class="pb" id="pbody"></div>
+ <div class="pf"><button class="btn ghost" id="pclear">Limpiar</button><button class="btn" id="papply">Ver resultados</button></div></div>
+
+<script>
+/* ============ CONFIGURACIÓN ============ */
+const SHEET_ID="1WdKDwiBeXCq5trhMHYmvA2a0QVgEZFsLqu5-tGXsQa8";
+const SHEET_TAB="Hoja 1";
+const SHARE_URL="";            // p. ej. https://mpch.s.gy/dotacion
+const MOSTRAR_NOMBRES=true;    // false = muestra solo iniciales (versión pública)
+const DIAS_ALERTA=90;          // "por vencer" = término dentro de N días
+const EDAD_REF=65;             // referencia para "próximos a cumplir 65"
+const REFRESH_MS=300000;
+/* ======================================= */
+const COL={azul:"#00528C",cel:"#ADDAF6",navy:"#202B43",gris:"#8D9DA6",nar:"#F6A117"};
+const MODS=["D.L. 276","D.L. 728","D.L. 1057","Ley Servir","FAG","Locación de servicios"];
+const MODCOL={"D.L. 276":"#00528C","D.L. 728":"#202B43","D.L. 1057":"#F6A117","Ley Servir":"#5BA7DB","FAG":"#8D9DA6","Locación de servicios":"#ADDAF6"};
+const $=s=>document.querySelector(s);
+const norm=s=>(s||"").toString().normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+const hoy=new Date();hoy.setHours(0,0,0,0);
+let DATA=[],DEMO=false,F={mod:[],org:[],uni:[],gen:[],est:[],q:"",emin:"",emax:""},LIM=30,SORT={k:"nombres",d:1};
+
+function parseCSV(t){const r=[];let row=[],c="",q=false;for(let i=0;i<t.length;i++){const ch=t[i];
+ if(q){if(ch=='"'){if(t[i+1]=='"'){c+='"';i++}else q=false}else c+=ch}
+ else if(ch=='"')q=true;else if(ch==","){row.push(c);c=""}else if(ch=="\n"||ch=="\r"){if(ch=="\r"&&t[i+1]=="\n")i++;row.push(c);r.push(row);row=[];c=""}else c+=ch}
+ if(c||row.length){row.push(c);r.push(row)}return r.filter(x=>x.some(y=>y.trim()))}
+function pDate(s){if(s==null)return null;s=String(s).trim();if(!s)return null;let m;
+ if(m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))return new Date(+m[1],m[2]-1,+m[3]);
+ if(m=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/)){let y=+m[3];if(y<100)y+=2000;return new Date(y,m[2]-1,+m[1])}
+ const d=new Date(s);return isNaN(d)?null:d}
+function canonMod(s){const n=norm(s);if(!n)return "Sin dato";
+ if(/276/.test(n))return "D.L. 276";if(/728/.test(n))return "D.L. 728";if(/1057|\bcas\b/.test(n))return "D.L. 1057";
+ if(/servir|30057|servicio civil/.test(n))return "Ley Servir";if(/\bfag\b|apoyo gerencial/.test(n))return "FAG";
+ if(/locaci|tercero|\bos\b|servicios/.test(n))return "Locación de servicios";return s.trim()}
+function canonGen(s){const n=norm(s);if(/^(f|fem)/.test(n))return "Femenino";if(/^(m|mas)/.test(n))return "Masculino";return "No indica"}
+function fmt(d){return d?d.toLocaleDateString("es-PE",{day:"2-digit",month:"2-digit",year:"numeric"}):"—"}
+function ini(n){return n.split(/\s+/).filter(Boolean).map(x=>x[0].toUpperCase()+".").join(" ")}
+
+function build(rows){const h=rows[0].map(norm).map(x=>x.replace(/[\s_]+/g,"-"));const ix=k=>h.indexOf(k);
+ const g=(r,k)=>{const i=ix(k);return i<0?"":(r[i]||"").trim()};
+ return rows.slice(1).map((r,i)=>{const ini_=pDate(g(r,"inicio-vinculo")),fin=pDate(g(r,"termino-vinculo"));
+  const edad=parseInt(g(r,"edad"),10);let est="Vigente sin término",dias=null;
+  if(fin){dias=Math.round((fin-hoy)/864e5);est=dias<0?"Vencido":dias<=DIAS_ALERTA?"Por vencer":"Vigente con término"}
+  else if(ini_&&ini_>hoy)est="Por iniciar";
+  return{id:g(r,"codigo")||String(i+1),nombres:g(r,"nombres"),genero:canonGen(g(r,"genero")),edad:isNaN(edad)?null:edad,
+   mod:canonMod(g(r,"modalidad-contractual")),organo:g(r,"organo")||"Sin dato",unidad:g(r,"unidad-organica")||"Sin dato",ini:ini_,fin,est,dias}
+ }).filter(p=>p.nombres)}
+
+function demo(){const N=["Ana","Luis","Rosa","Carlos","Marta","José","Elena","Pedro","Luz","Miguel","Sofía","Juan"],A=["Culqui","Pérez","Torres","Vargas","Rojas","Chávez","Mendoza","Huamán","Silva","Quispe"];
+ const U=[["Alta Dirección","Secretaría General"],["Alta Dirección","Gerencia Municipal"],["Asesoramiento","Oficina de Presupuesto"],["Apoyo","Oficina de Gestión de Recursos Humanos"],["Apoyo","Oficina de Tesorería"],["Apoyo","Oficina de Abastecimiento"],["Línea","Sub Gerencia de Serenazgo"],["Línea","Sub Gerencia de Programas Sociales"],["Línea","Sub Gerencia de Turismo"],["Línea","Gerencia de Administración Tributaria"],["Línea","Sub Gerencia de Operaciones y Mantenimiento"]];
+ let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;const rows=[["codigo","nombres","dni","genero","edad","modalidad-contractual","organo","unidad-organica","inicio-vinculo","termino-vinculo"]];
+ for(let i=0;i<120;i++){const m=MODS[Math.floor(Math.pow(rnd(),1.4)*MODS.length)],u=U[Math.floor(rnd()*U.length)],y=2005+Math.floor(rnd()*22),mo=1+Math.floor(rnd()*12);
+  const perm=(m=="D.L. 276"||m=="D.L. 728")&&rnd()<.8;const ini=`${String(1+Math.floor(rnd()*27)).padStart(2,"0")}/${String(mo).padStart(2,"0")}/${perm?y:2026}`;
+  const fin=perm?"":`${String(28).padStart(2,"0")}/${String(1+Math.floor(rnd()*14)>12?12:1+Math.floor(rnd()*12)).padStart(2,"0")}/${rnd()<.85?2027:2026}`;
+  rows.push(["E"+String(i+1).padStart(3,"0"),N[Math.floor(rnd()*N.length)]+" "+A[Math.floor(rnd()*A.length)]+" "+A[Math.floor(rnd()*A.length)],"",rnd()<.46?"F":"M",String(24+Math.floor(rnd()*41)),m,u[0],u[1],ini,fin])}
+ return rows}
+
+let LOADING=false,LASTOK=null,SIG="",FAILS=0;
+function urlsHoja(){const t=Date.now();return[
+ `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(SHEET_TAB)}&_=${t}`,
+ `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=0&_=${t}`,
+ `data.csv?_=${t}`]}
+async function traer(){let ult=null;for(const u of urlsHoja()){try{const c=new AbortController(),to=setTimeout(()=>c.abort(),12000);
+  const r=await fetch(u,{cache:"no-store",signal:c.signal});clearTimeout(to);if(!r.ok)throw new Error(r.status);
+  const t=await r.text();if(/^\s*<(!doctype|html)/i.test(t))throw new Error("no accesible");
+  const rows=parseCSV(t);if(rows.length)return{rows,src:u.startsWith("data.csv")?"data.csv":"Google Sheets"}}catch(e){ult=e}}throw ult||new Error("sin datos")}
+function estado_(msg,cls){const e=$("#upd");e.className="fecha "+(cls||"");e.innerHTML=msg}
+function hora(d){return d.toLocaleString("es-PE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}
+async function load(manual){if(LOADING)return;LOADING=true;const b=$("#refresh");b.classList.add("busy");b.disabled=true;estado_("Actualizando…");
+ try{const{rows,src}=await traer();const d=build(rows);FAILS=0;
+  if(d.length){DATA=d;DEMO=false;LASTOK=new Date();estado_("Actualizado "+hora(LASTOK)+"<br>Fuente: "+src,"ok")}
+  else{if(!DATA.length||DEMO){DATA=build(demo());DEMO=true}estado_("La hoja no tiene registros"+(LASTOK?" · último dato "+hora(LASTOK):""),"warn")}
+ }catch(e){FAILS++;if(!DATA.length){DATA=build(demo());DEMO=true}
+  estado_(LASTOK?"Sin conexión · mostrando datos de "+hora(LASTOK):"No se pudo leer la hoja · datos de ejemplo","err")}
+ $("#banner").innerHTML=DEMO?'<div class="banner">DATOS DE EJEMPLO · La hoja no tiene registros o no es accesible. Compártala como «Cualquier persona con el enlace: lector».</div>':"";
+ const sig=JSON.stringify([uniq(p=>p.mod),uniq(p=>p.organo),uniq(p=>p.unidad)]);
+ if(sig!==SIG&&!(document.activeElement&&/INPUT|SELECT/.test(document.activeElement.tagName))){SIG=sig;buildFilters()}
+ render();LOADING=false;b.classList.remove("busy");b.disabled=false}
+
+function filt(skip){return DATA.filter(p=>{
+ if(skip!="mod"&&F.mod.length&&!F.mod.includes(p.mod))return false;
+ if(skip!="org"&&F.org.length&&!F.org.includes(p.organo))return false;
+ if(skip!="uni"&&F.uni.length&&!F.uni.includes(p.unidad))return false;
+ if(F.gen.length&&!F.gen.includes(p.genero))return false;
+ if(F.est.length&&!F.est.includes(p.est))return false;
+ if(F.emin!==""&&(p.edad==null||p.edad<+F.emin))return false;
+ if(F.emax!==""&&(p.edad==null||p.edad>+F.emax))return false;
+ if(F.q&&!norm(p.nombres+" "+p.id+" "+p.unidad).includes(norm(F.q)))return false;return true})}
+const cnt=(a,f)=>{const m={};a.forEach(x=>{const k=f(x);m[k]=(m[k]||0)+1});return m};
+const uniq=f=>[...new Set(DATA.map(f))].sort((a,b)=>a.localeCompare(b,"es"));
+function opts(k,vals,cls){return `<div class="opts">${vals.map(v=>`<span class="opt ${F[k].includes(v)?"on":""}" data-k="${k}" data-v="${v.replace(/"/g,"&quot;")}">${v}</span>`).join("")}</div>`}
+function filterHTML(){const mods=[...MODS,...uniq(p=>p.mod).filter(m=>!MODS.includes(m))].filter(m=>DATA.some(p=>p.mod==m));
+ const orgs=uniq(p=>p.organo),unis=uniq(p=>p.unidad);
+ return `<div class="fgrp"><label class="t">Buscar nombre, código o unidad</label><input type="search" id="fq" value="${F.q.replace(/"/g,"&quot;")}" placeholder="Escriba aquí…"></div>
+ <div class="fgrp"><label class="t">Modalidad contractual</label>${opts("mod",mods)}</div>
+ <div class="fgrp"><label class="t">Órgano</label>${opts("org",orgs)}</div>
+ <div class="fgrp"><label class="t">Unidad orgánica</label><select id="fu"><option value="">Todas</option>${unis.map(u=>`<option ${F.uni[0]==u?"selected":""}>${u}</option>`).join("")}</select></div>
+ <div class="fgrp"><label class="t">Género</label>${opts("gen",["Femenino","Masculino"])}</div>
+ <div class="fgrp"><label class="t">Estado del vínculo</label>${opts("est",["Vigente sin término","Vigente con término","Por vencer","Vencido","Por iniciar"])}</div>
+ <div class="fgrp"><label class="t">Edad (años)</label><div class="two"><input type="number" id="fe1" placeholder="Desde" value="${F.emin}"><input type="number" id="fe2" placeholder="Hasta" value="${F.emax}"></div></div>
+ <button class="btn ghost onlymobile-no" id="fclear" style="width:100%">Limpiar filtros</button>`}
+function buildFilters(){const h=filterHTML();$("#side").innerHTML="<h2 style='margin-top:0;color:#00528C;font-size:15px'>Filtros</h2>"+h;$("#pbody").innerHTML=h;bind()}
+function bind(){document.querySelectorAll(".opt").forEach(e=>e.onclick=()=>{const k=e.dataset.k,v=e.dataset.v,a=F[k],i=a.indexOf(v);i<0?a.push(v):a.splice(i,1);sync(true)});
+ document.querySelectorAll("#fq").forEach(e=>e.oninput=()=>{F.q=e.value;sync(false)});
+ document.querySelectorAll("#fu").forEach(e=>e.onchange=()=>{F.uni=e.value?[e.value]:[];sync(true)});
+ document.querySelectorAll("#fe1").forEach(e=>e.oninput=()=>{F.emin=e.value;sync(false)});
+ document.querySelectorAll("#fe2").forEach(e=>e.oninput=()=>{F.emax=e.value;sync(false)});
+ document.querySelectorAll("#fclear").forEach(e=>e.onclick=clear)}
+function sync(rebuild){LIM=30;if(rebuild)buildFilters();render();url()}
+function clear(){F={mod:[],org:[],uni:[],gen:[],est:[],q:"",emin:"",emax:""};sync(true)}
+function nF(){return F.mod.length+F.org.length+F.uni.length+F.gen.length+F.est.length+(F.q?1:0)+(F.emin!==""||F.emax!==""?1:0)}
+
+function render(){const d=filt();
+ const n=nF();const nb=$("#nb");nb.style.display=n?"":"none";nb.textContent=n;
+ $("#chips").innerHTML=[...F.mod,...F.org,...F.uni,...F.gen,...F.est].map(v=>`<button class="chip" data-v="${v}">${v}</button>`).join("")+(F.q?`<button class="chip" data-q="1">“${F.q}”</button>`:"")+(F.emin!==""||F.emax!==""?`<button class="chip" data-e="1">Edad ${F.emin||0}–${F.emax||"+"}</button>`:"");
+ document.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{if(c.dataset.q)F.q="";else if(c.dataset.e){F.emin="";F.emax=""}else for(const k of["mod","org","uni","gen","est"])F[k]=F[k].filter(x=>x!=c.dataset.v);sync(true)});
+ kpis(d);bars("#c-mod",cnt(d,p=>p.mod),"mod",MODS);bars("#c-org",cnt(d,p=>p.organo),"org");
+ gender(d);age(d);estado(d);antig(d);venc(d);
+ const uc=Object.entries(cnt(d,p=>p.unidad)).sort((a,b)=>b[1]-a[1]).slice(0,10);barsRaw("#c-uni",uc,"uni");
+ list(d)}
+function avg(a){return a.length?a.reduce((x,y)=>x+y,0)/a.length:0}
+function kpis(d){const t=d.length,f=d.filter(p=>p.genero=="Femenino").length,ed=d.filter(p=>p.edad!=null).map(p=>p.edad);
+ const pv=d.filter(p=>p.est=="Por vencer").length,vx=d.filter(p=>p.est=="Vencido").length,perm=d.filter(p=>p.est=="Vigente sin término").length;
+ const ant=avg(d.filter(p=>p.ini&&p.ini<=hoy).map(p=>(hoy-p.ini)/31557600000));
+ const may=d.filter(p=>p.edad!=null&&p.edad>=EDAD_REF-5).length;
+ const k=[["Dotación total",t,"personas en el filtro actual",""],
+ ["Vínculo sin término",perm,t?Math.round(perm/t*100)+"% del total":"","c"],
+ ["Por vencer",pv,`término en ≤ ${DIAS_ALERTA} días`,"o click","est","Por vencer"],
+ ["Vencidos",vx,"fecha de término pasada","r click","est","Vencido"],
+ ["Mujeres",t?Math.round(f/t*100)+"%":"0%",f+" de "+t,""],
+ ["Edad promedio",ed.length?avg(ed).toFixed(1):"—","años",""],
+ ["Antigüedad media",ant.toFixed(1),"años de vínculo",""],
+ [`Edad ≥ ${EDAD_REF-5}`,may,`cercanos a los ${EDAD_REF} años`,"o"]];
+ $("#kpis").innerHTML=k.map(x=>`<div class="kpi ${x[3]||""}" ${x[4]?`data-k="${x[4]}" data-v="${x[5]}"`:""}><div class="v">${x[1]}</div><div class="l">${x[0]}</div><div class="n">${x[2]}</div></div>`).join("");
+ document.querySelectorAll(".kpi.click").forEach(e=>e.onclick=()=>{F.est=[e.dataset.v];sync(true);go("list")})}
+function bars(sel,o,key,order){let e=Object.entries(o);if(order)e.sort((a,b)=>(order.indexOf(a[0])+99)%99-(order.indexOf(b[0])+99)%99||b[1]-a[1]);else e.sort((a,b)=>b[1]-a[1]);barsRaw(sel,e,key)}
+function barsRaw(sel,e,key){const mx=Math.max(1,...e.map(x=>x[1]));const tot=e.reduce((s,x)=>s+x[1],0);
+ $(sel).innerHTML=e.length?e.map(([k,v])=>`<div class="bar ${F[key].includes(k)?"act":""}" data-k="${key}" data-v="${k.replace(/"/g,"&quot;")}"><span>${k}</span><div class="t"><i style="width:${v/mx*100}%"></i></div><b>${v}</b></div>`).join(""):'<div class="empty">Sin datos</div>';
+ document.querySelectorAll(sel+" .bar").forEach(b=>b.onclick=()=>{const a=F[b.dataset.k],v=b.dataset.v,i=a.indexOf(v);i<0?a.push(v):a.splice(i,1);sync(true)})}
+function gender(d){const f=d.filter(p=>p.genero=="Femenino").length,m=d.filter(p=>p.genero=="Masculino").length,t=Math.max(1,f+m);
+ const by=cnt(d.filter(p=>p.genero!="No indica"),p=>p.mod+"|"+p.genero);const mods=[...new Set(d.map(p=>p.mod))];
+ $("#c-gen").innerHTML=`<div class="stack"><i style="width:${f/t*100}%;background:${COL.azul}"></i><i style="width:${m/t*100}%;background:${COL.nar}"></i></div>
+ <div class="leg"><span style="--c:${COL.azul}">Femenino ${f} (${Math.round(f/t*100)}%)</span><span style="--c:${COL.nar}">Masculino ${m} (${Math.round(m/t*100)}%)</span></div><div style="margin-top:12px">`+
+ mods.map(md=>{const a=by[md+"|Femenino"]||0,b=by[md+"|Masculino"]||0,s=Math.max(1,a+b);return `<div style="font-size:12px;margin-top:6px">${md} <span style="color:#8D9DA6">(${a+b})</span></div><div class="stack" style="height:12px;margin:2px 0"><i style="width:${a/s*100}%;background:${COL.azul}"></i><i style="width:${b/s*100}%;background:${COL.nar}"></i></div>`}).join("")+"</div>"}
+function age(d){const B=[];for(let a=20;a<70;a+=5)B.push([a,a+4]);const rows=B.map(([a,b])=>({l:a+(a>=65?"+":"–"+b),f:d.filter(p=>p.edad>=a&&(a>=65||p.edad<=b)&&p.genero=="Femenino").length,m:d.filter(p=>p.edad>=a&&(a>=65||p.edad<=b)&&p.genero=="Masculino").length}));
+ const mx=Math.max(1,...rows.map(r=>Math.max(r.f,r.m)));const W=320,H=rows.length*22+20,c=W/2;
+ let s=`<svg viewBox="0 0 ${W} ${H}" width="100%">`;rows.slice().reverse().forEach((r,i)=>{const y=i*22+4,wf=r.f/mx*(c-36),wm=r.m/mx*(c-36);
+  s+=`<rect x="${c-18-wf}" y="${y}" width="${wf}" height="16" rx="3" fill="${COL.azul}"/><rect x="${c+18}" y="${y}" width="${wm}" height="16" rx="3" fill="${COL.nar}"/><text x="${c}" y="${y+12}" font-size="9.5" text-anchor="middle" fill="${COL.navy}">${r.l}</text>`;
+  if(r.f)s+=`<text x="${c-22-wf}" y="${y+12}" font-size="9.5" text-anchor="end" fill="${COL.navy}">${r.f}</text>`;if(r.m)s+=`<text x="${c+22+wm}" y="${y+12}" font-size="9.5" fill="${COL.navy}">${r.m}</text>`});
+ s+=`<text x="4" y="${H-3}" font-size="10" fill="${COL.azul}" font-weight="700">◀ Femenino</text><text x="${W-4}" y="${H-3}" font-size="10" text-anchor="end" fill="#B8740A" font-weight="700">Masculino ▶</text></svg>`;$("#c-edad").innerHTML=s}
+function estado(d){const c=cnt(d,p=>p.est),cl={"Vigente sin término":["st-v"],"Vigente con término":["st-v"],"Por vencer":["st-p"],"Vencido":["st-x"],"Por iniciar":["st-i"]};
+ barsRaw("#c-est",Object.entries(c).sort((a,b)=>b[1]-a[1]),"est")}
+function antig(d){const R=[["< 1 año",0,1],["1–3 años",1,3],["3–5 años",3,5],["5–10 años",5,10],["10–20 años",10,20],["> 20 años",20,99]];
+ const y=p=>p.ini?(hoy-p.ini)/31557600000:null;const e=R.map(([l,a,b])=>[l,d.filter(p=>{const v=y(p);return v!=null&&v>=a&&v<b}).length]);
+ const mx=Math.max(1,...e.map(x=>x[1]));$("#c-ant").innerHTML=e.map(([k,v])=>`<div class="bar" style="cursor:default"><span>${k}</span><div class="t"><i style="width:${v/mx*100}%;background:${COL.cel}"></i></div><b>${v}</b></div>`).join("")}
+function venc(d){const M=[];for(let i=0;i<12;i++){const x=new Date(hoy.getFullYear(),hoy.getMonth()+i,1);M.push({y:x.getFullYear(),m:x.getMonth(),n:0})}
+ d.forEach(p=>{if(p.fin){const r=M.find(z=>z.y==p.fin.getFullYear()&&z.m==p.fin.getMonth());if(r)r.n++}});
+ const mx=Math.max(1,...M.map(z=>z.n)),W=320,H=130,bw=W/12;const nm=["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
+ let s=`<svg viewBox="0 0 ${W} ${H}" width="100%">`;M.forEach((z,i)=>{const h=z.n/mx*80,x=i*bw+4;s+=`<rect x="${x}" y="${100-h}" width="${bw-8}" height="${h}" rx="3" fill="${i<3?COL.nar:COL.azul}"/>${z.n?`<text x="${x+(bw-8)/2}" y="${96-h}" font-size="10" text-anchor="middle" fill="${COL.navy}" font-weight="700">${z.n}</text>`:""}<text x="${x+(bw-8)/2}" y="116" font-size="9" text-anchor="middle" fill="${COL.gris}">${nm[z.m]}</text>`});
+ s+="</svg>";const tot=M.reduce((a,z)=>a+z.n,0);$("#c-venc").innerHTML=`<div style="font-size:12px;margin-bottom:4px"><b>${tot}</b> vínculos vencen en los próximos 12 meses (naranja: próximos 3 meses)</div>`+s}
+
+function nombre(p){return MOSTRAR_NOMBRES?p.nombres:ini(p.nombres)}
+function stc(e){return e=="Vencido"?"st-x":e=="Por vencer"?"st-p":e=="Por iniciar"?"st-i":"st-v"}
+function list(d){const s=SORT;const a=d.slice().sort((x,y)=>{const A=s.k=="nombres"?x.nombres:x[s.k],B=s.k=="nombres"?y.nombres:y[s.k];
+  if(A==null)return 1;if(B==null)return -1;return (A instanceof Date||typeof A=="number"?A-B:String(A).localeCompare(B,"es"))*s.d});
+ $("#ltitle").textContent=`Personal (${a.length})`;const v=a.slice(0,LIM);
+ $("#cards").innerHTML=v.length?v.map(p=>`<div class="person"><div class="nm">${nombre(p)}</div><div style="margin-top:4px"><span class="tag">${p.mod}</span><span class="tag ${stc(p.est)}">${p.est}</span></div>
+  <div class="meta">${p.unidad} · ${p.organo}</div><div class="meta">${p.genero}${p.edad!=null?" · "+p.edad+" años":""} · Inicio ${fmt(p.ini)} · Término ${p.fin?fmt(p.fin):"sin término"}</div></div>`).join(""):'<div class="empty">No hay personas con estos filtros.</div>';
+ $("#tb").innerHTML=v.map(p=>`<tr><td><b>${nombre(p)}</b></td><td>${p.genero}</td><td>${p.edad??"—"}</td><td><span class="tag">${p.mod}</span></td><td>${p.unidad}</td><td>${p.organo}</td><td>${fmt(p.ini)}</td><td><span class="tag ${stc(p.est)}">${p.fin?fmt(p.fin):"Sin término"}</span></td></tr>`).join("");
+ $("#more").innerHTML=a.length>LIM?`<button class="btn" id="mb">Ver más (${a.length-LIM})</button>`:"";if($("#mb"))$("#mb").onclick=()=>{LIM+=50;list(filt())}}
+document.querySelectorAll("th").forEach(t=>t.onclick=()=>{SORT=SORT.k==t.dataset.k?{k:t.dataset.k,d:-SORT.d}:{k:t.dataset.k,d:1};list(filt())});
+
+function go(w){["home","list"].forEach(x=>{$("#n-"+x).classList.toggle("on",x==w)});
+ if(w=="list")$("#list").scrollIntoView();else window.scrollTo({top:0})}
+$("#n-home").onclick=()=>go("home");$("#n-list").onclick=()=>go("list");
+$("#n-filt").onclick=()=>$("#panel").classList.add("open");
+$("#pclose").onclick=$("#papply").onclick=()=>{$("#panel").classList.remove("open");if(nF())go("list")};
+$("#pclear").onclick=clear;
+function url(){const p=new URLSearchParams();if(F.mod.length)p.set("m",F.mod.join("~"));if(F.org.length)p.set("o",F.org.join("~"));if(F.uni.length)p.set("u",F.uni.join("~"));
+ if(F.gen.length)p.set("g",F.gen.join("~"));if(F.est.length)p.set("e",F.est.join("~"));if(F.q)p.set("q",F.q);const s=p.toString();history.replaceState(null,"",s?"?"+s:location.pathname)}
+function readURL(){const p=new URLSearchParams(location.search),a=k=>p.get(k)?p.get(k).split("~"):[];F.mod=a("m");F.org=a("o");F.uni=a("u");F.gen=a("g");F.est=a("e");F.q=p.get("q")||""}
+$("#share").onclick=async()=>{const base=SHARE_URL||location.origin+location.pathname;const l=base+(location.search||"");
+ try{if(navigator.share){await navigator.share({title:"Dotación de Personal · MPCH",url:l})}else{await navigator.clipboard.writeText(l);alert("Enlace copiado")}}catch(e){}}
+$("#foot").innerHTML="Fuente: registros de la Oficina de Gestión de Recursos Humanos (Google Sheets). Los datos personales se tratan conforme a la Ley N.° 29733; este tablero no muestra DNI. “Por vencer”: término dentro de "+DIAS_ALERTA+" días. Información referencial para la toma de decisiones.";
+readURL();load();
+$("#refresh").onclick=()=>load(true);
+setInterval(()=>{if(!document.hidden)load()},REFRESH_MS);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&(!LASTOK||Date.now()-LASTOK>60000))load()});
+window.addEventListener("online",()=>load());
+</script>
+</body></html>
