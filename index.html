@@ -164,7 +164,6 @@ nav .badge{left:56%;top:5px;font-size:9.5px;line-height:15px;padding:0 5px;font-
  <div class="hero"><div class="hwrap">
  <div class="eyebrow">Recursos humanos · Gobierno Provincial 2027–2030</div>
  <h1>Tablero de Dotación de Personal</h1>
- <div class="sub">Cómo está compuesto el equipo humano de la municipalidad, para decidir con información oportuna.</div>
  <img class="esl" src="assets/eslogan.png" alt="Juntos haciendo historia">
  </div></div>
 </header>
@@ -187,8 +186,9 @@ nav .badge{left:56%;top:5px;font-size:9.5px;line-height:15px;padding:0 5px;font-
     <div class="card full"><h2>Unidades orgánicas con mayor dotación<small>Las 10 principales según el filtro</small></h2><div id="c-uni"></div></div>
    </div>
   </div>
-  <div id="list">
-   <div class="sec"><h2 id="ltitle">Personal</h2><button class="btn ghost" id="share">Compartir</button></div>
+  <div class="more" id="verwrap" style="margin:16px 0"><button class="btn" id="verlista">Ver listado del personal</button></div>
+  <div id="list" style="display:none">
+   <div class="sec"><h2 id="ltitle">Personal</h2><span style="display:flex;gap:6px"><button class="btn ghost" id="hidelist">Ocultar</button><button class="btn ghost" id="share">Compartir</button></span></div>
    <div class="cards" id="cards"></div>
    <table id="tbl"><thead><tr>
     <th data-k="nombres">Nombres y apellidos</th><th data-k="genero">Género</th><th data-k="edad">Edad</th><th data-k="mod">Modalidad</th><th data-k="unidad">Unidad orgánica</th><th data-k="organo">Órgano</th><th data-k="ini">Inicio</th><th data-k="fin">Término</th></tr></thead><tbody id="tb"></tbody></table>
@@ -196,7 +196,7 @@ nav .badge{left:56%;top:5px;font-size:9.5px;line-height:15px;padding:0 5px;font-
   </div>
  </div>
 </div></main>
-<div class="pie"><img src="assets/eslogan.png" alt="Juntos haciendo historia"><div id="foot" style="font-size:11px;color:#8D9DA6;line-height:1.5"></div></div>
+<div class="pie"><img src="assets/eslogan.png" alt="Juntos haciendo historia"></div>
 
 <nav>
  <button id="n-home" class="on"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Resumen</button>
@@ -223,7 +223,7 @@ const MODCOL={"D.L. 276":"#00528C","D.L. 728":"#202B43","D.L. 1057":"#F6A117","L
 const $=s=>document.querySelector(s);
 const norm=s=>(s||"").toString().normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
 const hoy=new Date();hoy.setHours(0,0,0,0);
-let DATA=[],DEMO=false,F={mod:[],org:[],uni:[],gen:[],est:[],q:"",emin:"",emax:""},LIM=30,SORT={k:"nombres",d:1};
+let SHOWLIST=false,DATA=[],DEMO=false,F={mod:[],org:[],uni:[],gen:[],est:[],q:"",emin:"",emax:""},LIM=30,SORT={k:"nombres",d:1};
 
 function parseCSV(t){const r=[];let row=[],c="",q=false;for(let i=0;i<t.length;i++){const ch=t[i];
  if(q){if(ch=='"'){if(t[i+1]=='"'){c+='"';i++}else q=false}else c+=ch}
@@ -273,7 +273,7 @@ function estado_(msg,cls){const e=$("#upd");e.className="fecha "+(cls||"");e.inn
 function hora(d){return d.toLocaleString("es-PE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}
 async function load(manual){if(LOADING)return;LOADING=true;const b=$("#refresh");b.classList.add("busy");b.disabled=true;estado_("Actualizando…");
  try{const{rows,src}=await traer();const d=build(rows);FAILS=0;
-  if(d.length){DATA=d;DEMO=false;LASTOK=new Date();estado_("Actualizado "+hora(LASTOK)+"<br>Fuente: "+src,"ok")}
+  if(d.length){DATA=d;DEMO=false;LASTOK=new Date();estado_("Actualizado "+hora(LASTOK),"ok")}
   else{if(!DATA.length||DEMO){DATA=build(demo());DEMO=true}estado_("La hoja no tiene registros"+(LASTOK?" · último dato "+hora(LASTOK):""),"warn")}
  }catch(e){FAILS++;if(!DATA.length){DATA=build(demo());DEMO=true}
   estado_(LASTOK?"Sin conexión · mostrando datos de "+hora(LASTOK):"No se pudo leer la hoja · datos de ejemplo","err")}
@@ -312,7 +312,7 @@ function bind(){document.querySelectorAll(".opt").forEach(e=>e.onclick=()=>{cons
  document.querySelectorAll("#fe2").forEach(e=>e.oninput=()=>{F.emax=e.value;sync(false)});
  document.querySelectorAll("#fclear").forEach(e=>e.onclick=clear)}
 function sync(rebuild){LIM=30;if(rebuild)buildFilters();render();url()}
-function clear(){F={mod:[],org:[],uni:[],gen:[],est:[],q:"",emin:"",emax:""};sync(true)}
+function clear(){SHOWLIST=false;F={mod:[],org:[],uni:[],gen:[],est:[],q:"",emin:"",emax:""};sync(true)}
 function nF(){return F.mod.length+F.org.length+F.uni.length+F.gen.length+F.est.length+(F.q?1:0)+(F.emin!==""||F.emax!==""?1:0)}
 
 function render(){const d=filt();
@@ -322,7 +322,7 @@ function render(){const d=filt();
  kpis(d);bars("#c-mod",cnt(d,p=>p.mod),"mod",MODS);bars("#c-org",cnt(d,p=>p.organo),"org");
  gender(d);age(d);estado(d);antig(d);venc(d);
  const uc=Object.entries(cnt(d,p=>p.unidad)).sort((a,b)=>b[1]-a[1]).slice(0,10);barsRaw("#c-uni",uc,"uni");
- list(d)}
+ list(d);const vis=SHOWLIST||nF()>0;$("#list").style.display=vis?"":"none";$("#verwrap").style.display=vis?"none":"";$("#hidelist").style.display=nF()?"none":"";$("#verlista").textContent=`Ver listado del personal (${d.length})`}
 function avg(a){return a.length?a.reduce((x,y)=>x+y,0)/a.length:0}
 function kpis(d){const t=d.length,f=d.filter(p=>p.genero=="Femenino").length,ed=d.filter(p=>p.edad!=null).map(p=>p.edad);
  const pv=d.filter(p=>p.est=="Por vencer").length,vx=d.filter(p=>p.est=="Vencido").length,perm=d.filter(p=>p.est=="Vigente sin término").length;
@@ -375,9 +375,9 @@ function list(d){const s=SORT;const a=d.slice().sort((x,y)=>{const A=s.k=="nombr
  $("#more").innerHTML=a.length>LIM?`<button class="btn" id="mb">Ver más (${a.length-LIM})</button>`:"";if($("#mb"))$("#mb").onclick=()=>{LIM+=50;list(filt())}}
 document.querySelectorAll("th").forEach(t=>t.onclick=()=>{SORT=SORT.k==t.dataset.k?{k:t.dataset.k,d:-SORT.d}:{k:t.dataset.k,d:1};list(filt())});
 
-function go(w){["home","list"].forEach(x=>{$("#n-"+x).classList.toggle("on",x==w)});
+function go(w){if(w=="list"){SHOWLIST=true;render()}["home","list"].forEach(x=>{$("#n-"+x).classList.toggle("on",x==w)});
  if(w=="list")$("#list").scrollIntoView();else window.scrollTo({top:0})}
-$("#n-home").onclick=()=>go("home");$("#n-list").onclick=()=>go("list");
+$("#verlista").onclick=()=>go("list");$("#hidelist").onclick=()=>{SHOWLIST=false;render();window.scrollTo({top:0})};$("#n-home").onclick=()=>go("home");$("#n-list").onclick=()=>go("list");
 $("#n-filt").onclick=()=>$("#panel").classList.add("open");
 $("#pclose").onclick=$("#papply").onclick=()=>{$("#panel").classList.remove("open");if(nF())go("list")};
 $("#pclear").onclick=clear;
@@ -386,7 +386,6 @@ function url(){const p=new URLSearchParams();if(F.mod.length)p.set("m",F.mod.joi
 function readURL(){const p=new URLSearchParams(location.search),a=k=>p.get(k)?p.get(k).split("~"):[];F.mod=a("m");F.org=a("o");F.uni=a("u");F.gen=a("g");F.est=a("e");F.q=p.get("q")||""}
 $("#share").onclick=async()=>{const base=SHARE_URL||location.origin+location.pathname;const l=base+(location.search||"");
  try{if(navigator.share){await navigator.share({title:"Dotación de Personal · MPCH",url:l})}else{await navigator.clipboard.writeText(l);alert("Enlace copiado")}}catch(e){}}
-$("#foot").innerHTML="Fuente: registros de la Oficina de Gestión de Recursos Humanos (Google Sheets). Los datos personales se tratan conforme a la Ley N.° 29733; este tablero no muestra DNI. “Por vencer”: término dentro de "+DIAS_ALERTA+" días. Información referencial para la toma de decisiones.";
 readURL();load();
 $("#refresh").onclick=()=>load(true);
 setInterval(()=>{if(!document.hidden)load()},REFRESH_MS);
