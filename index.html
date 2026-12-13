@@ -143,12 +143,24 @@ aside h2{color:var(--azul)}
 @keyframes giro{to{transform:rotate(360deg)}}
 .fecha{text-align:right}.fecha.ok{color:var(--azul)!important}.fecha.warn{color:#B8740A!important}.fecha.err{color:var(--navy)!important;font-weight:700}
 @media(max-width:420px){.rbtn .rt{display:none}.rbtn{padding:8px 11px}.brand img{max-width:50%}}
+
+nav button{font-weight:500;letter-spacing:.01em;color:var(--gris)}
+nav button .ic{display:block;margin:0 auto 2px;opacity:.9}
+nav button.on{font-weight:700}
+nav .badge{left:56%;top:5px;font-size:9.5px;line-height:15px;padding:0 5px;font-weight:700}
+.rbtn{background:transparent;color:var(--azul);border:1px solid var(--a35);box-shadow:none;padding:6px 12px;font-weight:600}
+.rbtn:hover{background:var(--c20)}.rbtn .ri{display:flex}
+.chip{background:var(--c75);color:var(--navy);font-weight:600}.chip:after{content:" ×";color:var(--azul);font-weight:700}
+.btn.ghost{border-color:var(--a35);font-weight:600}
+.opt{font-weight:500}
+.person .nm{font-weight:600}
+.card h2:after{width:24px;height:2px}
 </style>
 </head>
 <body>
 <header><div class="hwrap">
  <div class="brand"><img src="assets/logo-horizontal.png" alt="Municipalidad Provincial de Chachapoyas">
- <div class="actions"><button class="rbtn" id="refresh" title="Actualizar datos ahora" aria-label="Actualizar datos"><span class="ri">⟳</span><span class="rt">Actualizar</span></button><div class="fecha" id="upd">Cargando…</div></div></div></div>
+ <div class="actions"><button class="rbtn" id="refresh" title="Actualizar datos ahora" aria-label="Actualizar datos"><span class="ri"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.2L4 8.5M4 4v4.5h4.5M4 13a8 8 0 0 0 14.5 4.2l1.5-1.7M20 20v-4.5h-4.5"/></svg></span><span class="rt">Actualizar</span></button><div class="fecha" id="upd">Cargando…</div></div></div></div>
  <div class="hero"><div class="hwrap">
  <div class="eyebrow">Recursos humanos · Gobierno Provincial 2027–2030</div>
  <h1>Tablero de Dotación de Personal</h1>
@@ -187,9 +199,9 @@ aside h2{color:var(--azul)}
 <div class="pie"><img src="assets/eslogan.png" alt="Juntos haciendo historia"><div id="foot" style="font-size:11px;color:#8D9DA6;line-height:1.5"></div></div>
 
 <nav>
- <button id="n-home" class="on"><span class="ic">📊</span>Resumen</button>
- <button id="n-list"><span class="ic">👥</span>Personal</button>
- <button id="n-filt"><span class="ic">⚙️</span>Filtros<span class="badge" id="nb" style="display:none"></span></button>
+ <button id="n-home" class="on"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Resumen</button>
+ <button id="n-list"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 5.2a3 3 0 0 1 0 5.6M18 14.3c2 .7 3.5 2.7 3.5 5.7"/></svg>Personal</button>
+ <button id="n-filt"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Filtros<span class="badge" id="nb" style="display:none"></span></button>
 </nav>
 <div id="panel"><div class="ph"><span>Filtros</span><button class="btn sec2" id="pclose">Cerrar</button></div>
  <div class="pb" id="pbody"></div>
@@ -340,7 +352,7 @@ function age(d){const B=[];for(let a=20;a<70;a+=5)B.push([a,a+4]);const rows=B.m
  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%">`;rows.slice().reverse().forEach((r,i)=>{const y=i*22+4,wf=r.f/mx*(c-36),wm=r.m/mx*(c-36);
   s+=`<rect x="${c-18-wf}" y="${y}" width="${wf}" height="16" rx="3" fill="${COL.azul}"/><rect x="${c+18}" y="${y}" width="${wm}" height="16" rx="3" fill="${COL.nar}"/><text x="${c}" y="${y+12}" font-size="9.5" text-anchor="middle" fill="${COL.navy}">${r.l}</text>`;
   if(r.f)s+=`<text x="${c-22-wf}" y="${y+12}" font-size="9.5" text-anchor="end" fill="${COL.navy}">${r.f}</text>`;if(r.m)s+=`<text x="${c+22+wm}" y="${y+12}" font-size="9.5" fill="${COL.navy}">${r.m}</text>`});
- s+=`<text x="4" y="${H-3}" font-size="10" fill="${COL.azul}" font-weight="700">◀ Femenino</text><text x="${W-4}" y="${H-3}" font-size="10" text-anchor="end" fill="#B8740A" font-weight="700">Masculino ▶</text></svg>`;$("#c-edad").innerHTML=s}
+ s+=`<text x="4" y="${H-3}" font-size="10" fill="${COL.azul}" font-weight="700">Femenino</text><text x="${W-4}" y="${H-3}" font-size="10" text-anchor="end" fill="#B8740A" font-weight="700">Masculino</text></svg>`;$("#c-edad").innerHTML=s}
 function estado(d){const c=cnt(d,p=>p.est),cl={"Vigente sin término":["st-v"],"Vigente con término":["st-v"],"Por vencer":["st-p"],"Vencido":["st-x"],"Por iniciar":["st-i"]};
  barsRaw("#c-est",Object.entries(c).sort((a,b)=>b[1]-a[1]),"est")}
 function antig(d){const R=[["< 1 año",0,1],["1–3 años",1,3],["3–5 años",3,5],["5–10 años",5,10],["10–20 años",10,20],["> 20 años",20,99]];
