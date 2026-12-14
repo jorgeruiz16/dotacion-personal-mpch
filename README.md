@@ -1,4 +1,4 @@
-# Tablero de Dotación de Personal · MPCH 2027–2030 (borrador v0.7)
+# Tablero de Dotación de Personal · MPCH 2027–2030 (borrador v0.8)
 Aplicación estática (HTML/CSS/JS) con la misma paleta del Tablero de Gestión de Compromisos.
 ## Archivos
 - index.html
@@ -18,3 +18,11 @@ D.L. 1057: escriba en `modalidad-contractual` «CAS indeterminado», «CAS deter
 Botón «Compartir»: usa https://mpch.s.gy/personal (constante SHARE_URL). Verifique que el acortador conserve los parámetros (?m=…&o=…) al redirigir.
 
 D.L. 276: escriba «D.L. 276 – Nombrado» o «D.L. 276 – Contrato permanente»; si solo dice «D.L. 276» se clasifica como «Sin precisar».
+
+## Personas con más de un vínculo (designación temporal)
+- Una persona con más de un vínculo (p. ej., nombrada o CAS indeterminado y, además, designada temporalmente en un cargo de confianza) se registra en **dos filas**, con el mismo DNI. Cada fila lleva su propia modalidad, cargo, órgano, unidad, inicio y término.
+- La persona se identifica por DNI; si una fila no tiene DNI, se une a la persona del mismo nombre solo si ese nombre tiene un único DNI en la hoja. Dos personas con el mismo nombre y DNI distinto NO se unen.
+- Dotación total, género, edad y antigüedad cuentan **personas** (sin duplicar); los gráficos por modalidad, órgano y régimen cuentan cada persona una vez por categoría. La lista muestra cada vínculo y marca «N vínculos».
+- Si el género o la fecha de nacimiento están solo en una de las filas, se aplican a todas las de esa persona.
+- Filas idénticas (misma persona, modalidad, órgano, unidad, cargo y fechas) se omiten y se avisa en el estado de actualización.
+- Para la designación en confianza de personal de carrera, escriba en `modalidad-contractual` «Designado en cargo de confianza» (se muestra como «Designación temporal (confianza)») o la modalidad que corresponda (p. ej., «CAS confianza»).

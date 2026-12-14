@@ -185,6 +185,8 @@ nav .badge{left:56%;top:5px;font-size:9.5px;line-height:15px;padding:0 5px;font-
 select{appearance:auto}
 @media(min-width:700px){.kpis{grid-template-columns:repeat(4,1fr)}.kpi.big .v{font-size:60px}}
 @media(min-width:1000px){.kpis{grid-template-columns:repeat(4,1fr)}}
+.tag.dv{background:var(--naranja);color:var(--navy);margin-left:8px;font-size:10.5px;padding:1px 7px;white-space:nowrap}
+.person .nm .tag.dv{margin-left:auto}
 </style>
 </head>
 <body>
@@ -267,6 +269,7 @@ function pDate(s){if(s==null)return null;s=String(s).trim();if(!s)return null;le
  if(m=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/)){let y=+m[3];if(y<100)y+=2000;return new Date(y,m[2]-1,+m[1])}
  const d=new Date(s);return isNaN(d)?null:d}
 function canonMod(s){const n=norm(s);if(!n)return "Sin dato";
+ if(/designad|designaci/.test(n))return "Designación temporal (confianza)";
  if(/276/.test(n))return /nombrad/.test(n)?"D.L. 276 – Nombrado":/permanent|contrat/.test(n)?"D.L. 276 – Contrato permanente":"D.L. 276 – Sin precisar";if(/728/.test(n))return "D.L. 728";if(/1057|\bcas\b/.test(n))return /confianza/.test(n)?"D.L. 1057 – Confianza":/indetermin|indefinid|permanente/.test(n)?"D.L. 1057 – Indeterminado":/determin|plazo fijo|suplencia|transitori/.test(n)?"D.L. 1057 – Determinado":"D.L. 1057 – Sin precisar";
  if(/servir|30057|servicio civil/.test(n))return "Ley Servir";if(/\bfag\b|apoyo gerencial/.test(n))return "FAG";
  if(/locaci|tercero|\bos\b|servicios/.test(n))return "Locación de servicios";return s.trim()}
@@ -277,16 +280,32 @@ function ini(n){return n.split(/\s+/).filter(Boolean).map(x=>x[0].toUpperCase()+
 function calcEdad(n){if(!n||n>hoy||n.getFullYear()<1900)return null;let e=hoy.getFullYear()-n.getFullYear();const m=hoy.getMonth()-n.getMonth();if(m<0||(m==0&&hoy.getDate()<n.getDate()))e--;return e}
 function canonizar(vals){const m={},k=s=>norm(s).replace(/\s+/g," "),sc=s=>(/[áéíóúñ]/i.test(s)?2:0)+(/ (De|Del|La|Y|En|Para) /.test(s)?0:1);
  vals.forEach(v=>{if(!v)return;const c=k(v);if(!(c in m)||sc(v)>sc(m[c]))m[c]=v});return v=>(v&&m[k(v)])||v}
+const nameKey=s=>norm(s).replace(/[^a-z ]/g," ").split(/\s+/).filter(Boolean).sort().join(" ");
+let DUPS=0;
+function asignarPersonas(arr){
+ const dniOf=p=>p.dni?(p.dni.length<8&&p.dni.length>=6?p.dni.padStart(8,"0"):p.dni):"";
+ const byName={};arr.forEach(p=>{const d=dniOf(p);if(d){(byName[nameKey(p.nombres)]=byName[nameKey(p.nombres)]||new Set()).add(d)}});
+ arr.forEach(p=>{const d=dniOf(p),nk=nameKey(p.nombres);
+  p.pid=d?"d"+d:(byName[nk]&&byName[nk].size==1?"d"+[...byName[nk]][0]:"n"+nk)});
+ const sig={};DUPS=0;arr=arr.filter(p=>{const s=[p.pid,p.mod,p.organo,p.unidad,p.cargo,p.ini&&+p.ini,p.fin&&+p.fin].join("|");if(sig[s]){DUPS++;return false}sig[s]=1;return true});
+ const G={};arr.forEach(p=>(G[p.pid]=G[p.pid]||[]).push(p));
+ for(const k in G){const rs=G[k];
+  const gen=rs.map(r=>r.genero).find(x=>x!="No indica")||"No indica";
+  const ed=rs.map(r=>r.edad).find(x=>x!=null);
+  rs.forEach(r=>{r.nv=rs.length;if(r.genero=="No indica")r.genero=gen;if(r.edad==null&&ed!=null)r.edad=ed})}
+ const seen={};arr.forEach(p=>{if(seen[p.id]){p.id=p.id+"·"+(++seen[p.id])}else seen[p.id]=1});
+ return arr}
+function personas(d){const M={};d.forEach(p=>{const q=M[p.pid];if(!q)M[p.pid]={pid:p.pid,genero:p.genero,edad:p.edad,ini:p.ini,nv:p.nv,vin:1};else{q.vin++;if(p.ini&&(!q.ini||p.ini<q.ini))q.ini=p.ini}});return Object.values(M)}
 function build(rows){setHoy();const h=rows[0].map(norm).map(x=>x.replace(/[\s_]+/g,"-"));const ix=k=>h.indexOf(k);
  const g=(r,k)=>{const i=ix(k);return i<0?"":(r[i]||"").trim()};
  const cOrg=canonizar(rows.slice(1).map(r=>g(r,"organo"))),cUni=canonizar(rows.slice(1).map(r=>g(r,"unidad-organica")));
- return rows.slice(1).map((r,i)=>{const ini_=pDate(g(r,"inicio-vinculo")),fin=pDate(g(r,"termino-vinculo"));
+ let arr=rows.slice(1).map((r,i)=>{const ini_=pDate(g(r,"inicio-vinculo")),fin=pDate(g(r,"termino-vinculo"));
   const nac=pDate(g(r,"nacimiento")||g(r,"fecha-nacimiento")||g(r,"fecha-de-nacimiento")||g(r,"fecha-nac"));let edad=calcEdad(nac);if(edad==null){const e0=parseInt(g(r,"edad"),10);if(!isNaN(e0))edad=e0}let est="Vigente sin término",dias=null;
   if(fin){dias=Math.round((fin-hoy)/864e5);est=dias<0?"Vencido":dias<=DIAS_ALERTA?"Por vencer":"Vigente con término"}
   else if(ini_&&ini_>hoy)est="Por iniciar";
-  return{id:g(r,"codigo")||String(i+1),nombres:g(r,"nombres"),genero:canonGen(g(r,"genero")),edad:edad,
+  return{rid:i,dni:(g(r,"dni").replace(/\D/g,"")),id:g(r,"codigo")||String(i+1),nombres:g(r,"nombres"),genero:canonGen(g(r,"genero")),edad:edad,
    mod:canonMod(g(r,"modalidad-contractual")),cargo:g(r,"cargo"),organo:cOrg(g(r,"organo"))||"Sin dato",unidad:cUni(g(r,"unidad-organica"))||"Sin unidad orgánica",ini:ini_,fin,est,dias}
- }).filter(p=>p.nombres)}
+ });arr=arr.filter(p=>p.nombres);return asignarPersonas(arr)}
 
 function demo(){const N=["Ana","Luis","Rosa","Carlos","Marta","José","Elena","Pedro","Luz","Miguel","Sofía","Juan"],A=["Culqui","Pérez","Torres","Vargas","Rojas","Chávez","Mendoza","Huamán","Silva","Quispe"];
  const U=[["Alta Dirección","Secretaría General"],["Alta Dirección","Gerencia Municipal"],["Asesoramiento","Oficina de Presupuesto"],["Apoyo","Oficina de Gestión de Recursos Humanos"],["Apoyo","Oficina de Tesorería"],["Apoyo","Oficina de Abastecimiento"],["Línea","Sub Gerencia de Serenazgo"],["Línea","Sub Gerencia de Programas Sociales"],["Línea","Sub Gerencia de Turismo"],["Línea","Gerencia de Administración Tributaria"],["Línea","Sub Gerencia de Operaciones y Mantenimiento"]];
@@ -310,7 +329,7 @@ function estado_(msg,cls){const e=$("#upd");e.className="fecha "+(cls||"");e.inn
 function hora(d){return d.toLocaleString("es-PE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}
 async function load(manual){if(LOADING)return;LOADING=true;const b=$("#refresh");b.classList.add("busy");b.disabled=true;estado_("Actualizando…");
  try{const{rows,src}=await traer();const d=build(rows);FAILS=0;
-  if(d.length){DATA=d;DEMO=false;LASTOK=new Date();estado_("Actualizado "+hora(LASTOK),"ok")}
+  if(d.length){DATA=d;DEMO=false;LASTOK=new Date();estado_("Actualizado "+hora(LASTOK)+(DUPS?"<br>"+DUPS+" registro"+(DUPS>1?"s idénticos omitidos":" idéntico omitido"):""),"ok")}
   else{if(!DATA.length||DEMO){DATA=build(demo());DEMO=true}estado_("La hoja no tiene registros"+(LASTOK?" · último dato "+hora(LASTOK):""),"warn")}
  }catch(e){FAILS++;if(!DATA.length){DATA=build(demo());DEMO=true}
   estado_(LASTOK?"Sin conexión · mostrando datos de "+hora(LASTOK):"No se pudo leer la hoja · datos de ejemplo","err")}
@@ -328,7 +347,7 @@ function filt(skip){return DATA.filter(p=>{
  if(F.emin!==""&&(p.edad==null||p.edad<+F.emin))return false;
  if(F.emax!==""&&(p.edad==null||p.edad>+F.emax))return false;
  if(F.q&&!norm(p.nombres+" "+p.id+" "+p.unidad).includes(norm(F.q)))return false;return true})}
-const cnt=(a,f)=>{const m={};a.forEach(x=>{const k=f(x);m[k]=(m[k]||0)+1});return m};
+const cnt=(a,f)=>{const m={};a.forEach(x=>{const k=f(x);(m[k]=m[k]||new Set()).add(x.pid)});const o={};for(const k in m)o[k]=m[k].size;return o};
 const uniq=f=>[...new Set(DATA.map(f))].sort((a,b)=>a.localeCompare(b,"es"));
 function opts(k,vals,cls){return `<div class="opts">${vals.map(v=>`<span class="opt ${F[k].includes(v)?"on":""}" data-k="${k}" data-v="${v.replace(/"/g,"&quot;")}">${v}</span>`).join("")}</div>`}
 function modSet(){const s=new Set(DATA.map(p=>p.mod));BASEVARS.forEach(v=>s.add(v));return[...s]}
@@ -371,17 +390,17 @@ function render(){const d=filt();
  gender(d);age(d);estado(d);antig(d);
  list(d);const vis=SHOWLIST||nF()>0;$("#list").style.display=vis?"":"none";$("#backbar").style.display=vis?"":"none";$("#kpis").style.display=vis?"none":"";document.querySelector(".grid").style.display=vis?"none":"";if(vis&&!WASVIS)window.scrollTo({top:0});WASVIS=vis;$("#verwrap").style.display=vis?"none":"";$("#verlista").textContent=`Ver listado del personal (${d.length})`}
 function avg(a){return a.length?a.reduce((x,y)=>x+y,0)/a.length:0}
-function kpis(d){const t=d.length,f=d.filter(p=>p.genero=="Femenino").length,m=d.filter(p=>p.genero=="Masculino").length,gt=f+m,ed=d.filter(p=>p.edad!=null).map(p=>p.edad);
- const pv=d.filter(p=>p.est=="Por vencer").length;
- const ant=avg(d.filter(p=>p.ini&&p.ini<=hoy).map(p=>(hoy-p.ini)/31557600000));
- const may=d.filter(p=>p.edad!=null&&p.edad>=EDAD_REF-5).length,pc=x=>gt?Math.round(x/gt*100):0;
+function kpis(d){const P=personas(d),t=P.length,dv=P.filter(p=>p.vin>1).length,f=P.filter(p=>p.genero=="Femenino").length,m=P.filter(p=>p.genero=="Masculino").length,gt=f+m,ed=P.filter(p=>p.edad!=null).map(p=>p.edad);
+ const pv=new Set(d.filter(p=>p.est=="Por vencer").map(p=>p.pid)).size;
+ const ant=avg(P.filter(p=>p.ini&&p.ini<=hoy).map(p=>(hoy-p.ini)/31557600000));
+ const may=P.filter(p=>p.edad!=null&&p.edad>=EDAD_REF-5).length,pc=x=>gt?Math.round(x/gt*100):0;
  const sm=(x,l)=>`<div class="kpi"><div class="v">${x[0]}</div><div class="l">${l}</div><div class="n">${x[1]}</div></div>`;
  $("#kpis").innerHTML=
- `<div class="kpi big"><div class="l">Dotación total</div><div class="v">${t}</div><div class="n">personas según el filtro actual</div></div>`+
+ `<div class="kpi big"><div class="l">Dotación total</div><div class="v">${t}</div><div class="n">personas${d.length!=t?` · ${d.length} vínculos registrados`:""}${dv?` · ${dv} con más de un vínculo`:""}</div></div>`+
  `<div class="kpi gen"><div class="l">Varones y mujeres</div><div class="gbar"><i style="width:${pc(m)}%;background:${COL.nar}"></i><i style="width:${gt?100-pc(m):0}%;background:${COL.azul}"></i></div>
   <div class="grow"><span>${IC_M}Varones <b>${m}</b><small>${pc(m)}%</small></span><span>${IC_F}Mujeres <b>${f}</b><small>${gt?100-pc(m):0}%</small></span></div></div>`+
  sm([ed.length?avg(ed).toFixed(1):"—","años · "+ed.length+" de "+t+" con dato"],"Edad promedio")+
- `<div class="kpi o click" data-k="est" data-v="Por vencer"><div class="v">${pv}</div><div class="l">Vinculación por vencer</div><div class="n">término en ≤ ${DIAS_ALERTA} días</div></div>`+
+ `<div class="kpi o click" data-k="est" data-v="Por vencer"><div class="v">${pv}</div><div class="l">Vinculación por vencer</div><div class="n">personas con vínculo que termina en ≤ ${DIAS_ALERTA} días</div></div>`+
  sm([ant.toFixed(1),"años de vínculo"],"Antigüedad media")+
  sm([may,ed.length+" de "+t+" con fecha de nacimiento"],`Edad ≥ ${EDAD_REF-5}`);
  document.querySelectorAll(".kpi.click").forEach(e=>e.onclick=()=>{F.est=[e.dataset.v];sync(true);go("list")})}
@@ -408,12 +427,12 @@ const IC_F='<svg class="gi" viewBox="0 0 24 24" width="15" height="15" fill="non
 const IC_M='<svg class="gi" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#D98A0B" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-label="Varón"><title>Varón</title><circle cx="10" cy="14" r="4.5"/><path d="M13.5 10.5L20 4M15 4h5v5"/></svg>';
 const IC_N='<svg class="gi" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#8D9DA6" stroke-width="1.7"><circle cx="12" cy="12" r="3"/></svg>';
 const gic=p=>p.genero=="Femenino"?IC_F:p.genero=="Masculino"?IC_M:IC_N;
-function gender(d){const f=d.filter(p=>p.genero=="Femenino").length,m=d.filter(p=>p.genero=="Masculino").length,t=Math.max(1,f+m);
+function gender(d){const P=personas(d),f=P.filter(p=>p.genero=="Femenino").length,m=P.filter(p=>p.genero=="Masculino").length,t=Math.max(1,f+m);
  const by=cnt(d.filter(p=>p.genero!="No indica"),p=>modGroup(p.mod)+"|"+p.genero);const mods=[...new Set(d.map(p=>modGroup(p.mod)))];
  $("#c-gen").innerHTML=`<div class="stack"><i style="width:${f/t*100}%;background:${COL.azul}"></i><i style="width:${m/t*100}%;background:${COL.nar}"></i></div>
  <div class="leg"><span style="--c:${COL.azul}">Femenino ${f} (${Math.round(f/t*100)}%)</span><span style="--c:${COL.nar}">Masculino ${m} (${Math.round(m/t*100)}%)</span></div><div style="margin-top:12px">`+
  mods.map(md=>{const a=by[md+"|Femenino"]||0,b=by[md+"|Masculino"]||0,s=Math.max(1,a+b);return `<div style="font-size:12px;margin-top:6px">${md} <span style="color:#8D9DA6">(${a+b})</span></div><div class="stack" style="height:12px;margin:2px 0"><i style="width:${a/s*100}%;background:${COL.azul}"></i><i style="width:${b/s*100}%;background:${COL.nar}"></i></div>`}).join("")+"</div>"}
-function age(d){const B=[];for(let a=20;a<70;a+=5)B.push([a,a+4]);const rows=B.map(([a,b])=>({l:a+(a>=65?"+":"–"+b),f:d.filter(p=>p.edad>=a&&(a>=65||p.edad<=b)&&p.genero=="Femenino").length,m:d.filter(p=>p.edad>=a&&(a>=65||p.edad<=b)&&p.genero=="Masculino").length}));
+function age(d){d=personas(d);const B=[];for(let a=20;a<70;a+=5)B.push([a,a+4]);const rows=B.map(([a,b])=>({l:a+(a>=65?"+":"–"+b),f:d.filter(p=>p.edad>=a&&(a>=65||p.edad<=b)&&p.genero=="Femenino").length,m:d.filter(p=>p.edad>=a&&(a>=65||p.edad<=b)&&p.genero=="Masculino").length}));
  const mx=Math.max(1,...rows.map(r=>Math.max(r.f,r.m)));const W=320,H=rows.length*22+20,c=W/2;
  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%">`;rows.slice().reverse().forEach((r,i)=>{const y=i*22+4,wf=r.f/mx*(c-36),wm=r.m/mx*(c-36);
   s+=`<rect x="${c-18-wf}" y="${y}" width="${wf}" height="16" rx="3" fill="${COL.azul}"/><rect x="${c+18}" y="${y}" width="${wm}" height="16" rx="3" fill="${COL.nar}"/><text x="${c}" y="${y+12}" font-size="9.5" text-anchor="middle" fill="${COL.navy}">${r.l}</text>`;
@@ -421,7 +440,7 @@ function age(d){const B=[];for(let a=20;a<70;a+=5)B.push([a,a+4]);const rows=B.m
  s+=`<text x="4" y="${H-3}" font-size="10" fill="${COL.azul}" font-weight="700">Femenino</text><text x="${W-4}" y="${H-3}" font-size="10" text-anchor="end" fill="#B8740A" font-weight="700">Masculino</text></svg>`;const sin=d.filter(p=>p.edad==null).length;$("#c-edad").innerHTML=s+(sin?`<div style="font-size:11px;color:#8D9DA6;margin-top:6px">${sin} sin fecha de nacimiento registrada</div>`:"")}
 function estado(d){const c=cnt(d,p=>p.est),cl={"Vigente sin término":["st-v"],"Vigente con término":["st-v"],"Por vencer":["st-p"],"Vencido":["st-x"],"Por iniciar":["st-i"]};
  barsRaw("#c-est",Object.entries(c).sort((a,b)=>b[1]-a[1]),"est")}
-function antig(d){const R=[["< 1 año",0,1],["1–3 años",1,3],["3–5 años",3,5],["5–10 años",5,10],["10–20 años",10,20],["> 20 años",20,99]];
+function antig(d){d=personas(d);const R=[["< 1 año",0,1],["1–3 años",1,3],["3–5 años",3,5],["5–10 años",5,10],["10–20 años",10,20],["> 20 años",20,99]];
  const y=p=>p.ini?(hoy-p.ini)/31557600000:null;const e=R.map(([l,a,b])=>[l,d.filter(p=>{const v=y(p);return v!=null&&v>=a&&v<b}).length]);
  const mx=Math.max(1,...e.map(x=>x[1]));$("#c-ant").innerHTML=e.map(([k,v])=>`<div class="bar" style="cursor:default"><span>${k}</span><div class="t"><i style="width:${v/mx*100}%;background:${COL.cel}"></i></div><b>${v}</b></div>`).join("")}
 function venc(d){const M=[];for(let i=0;i<12;i++){const x=new Date(hoy.getFullYear(),hoy.getMonth()+i,1);M.push({y:x.getFullYear(),m:x.getMonth(),n:0})}
@@ -432,12 +451,13 @@ function venc(d){const M=[];for(let i=0;i<12;i++){const x=new Date(hoy.getFullYe
 
 function nombre(p){return MOSTRAR_NOMBRES?p.nombres:ini(p.nombres)}
 function stc(e){return e=="Vencido"?"st-x":e=="Por vencer"?"st-p":e=="Por iniciar"?"st-i":"st-v"}
+const dvTag=p=>p.nv>1?`<span class="tag dv" title="Esta persona tiene ${p.nv} vínculos registrados (p. ej., designación temporal en cargo de confianza)">${p.nv} vínculos</span>`:"";
 function list(d){const s=SORT;const a=d.slice().sort((x,y)=>{const A=s.k=="nombres"?x.nombres:x[s.k],B=s.k=="nombres"?y.nombres:y[s.k];
   if(A==null)return 1;if(B==null)return -1;return (A instanceof Date||typeof A=="number"?A-B:String(A).localeCompare(B,"es"))*s.d});
- $("#ltitle").textContent=`Personal (${a.length})`;const v=a.slice(0,LIM);
- $("#cards").innerHTML=v.length?v.map(p=>`<div class="person"><div class="nm">${gic(p)}${nombre(p)}</div><div style="margin-top:4px"><span class="tag">${p.mod}</span><span class="tag ${stc(p.est)}">${p.est}</span></div>
+ {const np=new Set(a.map(p=>p.pid)).size;$("#ltitle").textContent=np==a.length?`Personal (${a.length})`:`Personal (${np} personas · ${a.length} vínculos)`}const v=a.slice(0,LIM);
+ $("#cards").innerHTML=v.length?v.map(p=>`<div class="person"><div class="nm">${gic(p)}${nombre(p)}${dvTag(p)}</div><div style="margin-top:4px"><span class="tag">${p.mod}</span><span class="tag ${stc(p.est)}">${p.est}</span></div>
   <div class="meta">${p.organo}${p.unidad&&p.unidad!="Sin unidad orgánica"?" · "+p.unidad:""}</div>${p.cargo?`<div class="meta"><b>${p.cargo}</b></div>`:""}<div class="meta">${p.edad!=null?p.edad+" años · ":""}Inicio ${fmt(p.ini)} · Término ${p.fin?fmt(p.fin):"sin término"}</div></div>`).join(""):'<div class="empty">No hay personas con estos filtros.</div>';
- $("#tb").innerHTML=v.map(p=>`<tr><td><span class="nmc">${gic(p)}<b>${nombre(p)}</b></span></td><td>${p.edad??"—"}</td><td><span class="tag">${p.mod}</span></td><td>${p.organo}</td><td>${p.unidad}</td><td>${p.cargo||"—"}</td><td>${fmt(p.ini)}</td><td><span class="tag ${stc(p.est)}">${p.fin?fmt(p.fin):"Sin término"}</span></td></tr>`).join("");
+ $("#tb").innerHTML=v.map(p=>`<tr><td><span class="nmc">${gic(p)}<b>${nombre(p)}</b>${dvTag(p)}</span></td><td>${p.edad??"—"}</td><td><span class="tag">${p.mod}</span></td><td>${p.organo}</td><td>${p.unidad}</td><td>${p.cargo||"—"}</td><td>${fmt(p.ini)}</td><td><span class="tag ${stc(p.est)}">${p.fin?fmt(p.fin):"Sin término"}</span></td></tr>`).join("");
  $("#more").innerHTML=a.length>LIM?`<button class="btn" id="mb">Ver más (${a.length-LIM})</button>`:"";if($("#mb"))$("#mb").onclick=()=>{LIM+=50;list(filt())}}
 document.querySelectorAll("th").forEach(t=>t.onclick=()=>{SORT=SORT.k==t.dataset.k?{k:t.dataset.k,d:-SORT.d}:{k:t.dataset.k,d:1};list(filt())});
 
