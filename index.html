@@ -307,8 +307,17 @@ function calcEdad(n){if(!n||n>hoy||n.getFullYear()<1900)return null;let e=hoy.ge
 function canonizar(vals){const m={},k=s=>norm(s).replace(/\s+/g," "),sc=s=>(/[áéíóúñ]/i.test(s)?2:0)+(/ (De|Del|La|Y|En|Para) /.test(s)?0:1);
  vals.forEach(v=>{if(!v)return;const c=k(v);if(!(c in m)||sc(v)>sc(m[c]))m[c]=v});return v=>(v&&m[k(v)])||v}
 const PART=new Set(["de","del","la","las","los","y","san","santa","van","von"]);
+const GIVEN_TAIL=new Set(["carmen","pilar","rosario","mercedes","dolores","angeles","socorro","fatima","guadalupe","lourdes","milagros","consuelo","jesus","belen","asuncion","concepcion","candelaria","remedios"]);
 function nombreCorto(s){const w=(s||"").trim().split(/\s+/).filter(Boolean);if(w.length<=2)return w.join(" ");
- let k=w.length-2;const ap=[w[k]];while(k>1&&PART.has(norm(w[k-1]))){k--;ap.unshift(w[k])}return w[0]+" "+ap.join(" ")}
+ const isP=x=>PART.has(norm(x));
+ let j=w.length-1;while(j>1&&isP(w[j-1]))j--;               // último apellido (con sus partículas: «de la Cruz»)
+ const u2=w.slice(j);
+ if(j<=1)return w[0]+" "+u2.join(" ");                      // solo hay un apellido
+ let i=j-1;while(i>1&&isP(w[i-1]))i--;                      // primer apellido (con sus partículas)
+ if(norm(w[i])=="y"&&i>1)i--;                              // «Pérez y Soto»
+ const u1=w.slice(i,j);
+ if(u1.length>1&&isP(u1[0])&&GIVEN_TAIL.has(norm(u1[u1.length-1])))return w[0]+" "+u2.join(" "); // «del Carmen», «de los Ángeles» son parte del nombre
+ return w[0]+" "+u1.join(" ")}
 const hash53=(s,seed=0)=>{let a=0xdeadbeef^seed,b=0x41c6ce57^seed;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}
  a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return(4294967296*(2097151&b)+(a>>>0)).toString(36)};
 const nameKey=s=>norm(s).replace(/[^a-z ]/g," ").split(/\s+/).filter(Boolean).sort().join(" ");

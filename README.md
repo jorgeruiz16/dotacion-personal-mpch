@@ -1,4 +1,4 @@
-# Tablero de Dotación de Personal · MPCH 2027–2030 (borrador v0.12)
+# Tablero de Dotación de Personal · MPCH 2027–2030 (borrador v0.13)
 Aplicación estática (HTML/CSS/JS) con la misma paleta del Tablero de Gestión de Compromisos.
 ## Archivos
 - index.html
@@ -27,14 +27,17 @@ D.L. 276: escriba «D.L. 276 – Nombrado» o «D.L. 276 – Contrato permanente
 - Filas idénticas (misma persona, modalidad, órgano, unidad, cargo y fechas) se omiten y se avisa en el estado de actualización.
 - Para la designación en confianza de personal de carrera, escriba en `modalidad-contractual` «Designado en cargo de confianza» (se muestra como «Designación temporal (confianza)») o la modalidad que corresponda (p. ej., «CAS confianza»).
 
-## v0.12
+## v0.13
 Se eliminó la dependencia de Google Fonts (bloqueaba el primer pintado y podía dejar la página en blanco si la red tardaba o filtraba fonts.googleapis.com). Se agregó mensaje de «Cargando datos…» y aviso si ocurre un error de script. Se puede borrar assets/logo-vertical-completo.png (no se usa).
 
-## v0.12 · Nombres abreviados
+## v0.13 · Nombres abreviados
 - El tablero muestra solo primer nombre + primer apellido (penúltima palabra; incluye partículas «de la», «del»). El nombre completo no se conserva en la memoria de la página ni se muestra en ninguna vista.
 - Para identificar personas con más de un vínculo se usa un identificador interno calculado en el navegador (no se muestra). Aviso: la hoja sigue leyéndose directamente; mientras esté compartida con enlace, sus datos (DNI, nombres completos) siguen accesibles desde la propia hoja.
 
-## v0.12
+## v0.13
 - Cabecera en azul institucional #00528C con logotipo en tarjeta blanca, círculos decorativos y borde ondulado.
 - Dotación total con ícono de personas.
 - Se eliminaron los gráficos de Género, Estructura por edad y Estado del vínculo.
+
+## v0.13
+- Corrección de nombres con apellidos compuestos («de la Cruz», «La Torre», «del Águila», «San Martín», «Pérez y Soto»). Las partículas se agrupan con su apellido; «del Carmen», «del Pilar», «de los Ángeles»… se tratan como parte del nombre.
