@@ -225,7 +225,7 @@ select{appearance:auto}
    <div class="sec"><h2 id="ltitle">Personal</h2><span style="display:flex;gap:6px"><button class="btn ghost" id="share">Compartir</button></span></div>
    <div class="cards" id="cards"></div>
    <table id="tbl"><thead><tr>
-    <th data-k="nombres">Nombres y apellidos</th><th data-k="edad">Edad</th><th data-k="mod">Modalidad</th><th data-k="organo">Órgano</th><th data-k="unidad">Unidad orgánica</th><th data-k="cargo">Cargo</th><th data-k="ini">Inicio</th><th data-k="fin">Término</th></tr></thead><tbody id="tb"></tbody></table>
+    <th data-k="nombres">Nombre y apellido</th><th data-k="edad">Edad</th><th data-k="mod">Modalidad</th><th data-k="organo">Órgano</th><th data-k="unidad">Unidad orgánica</th><th data-k="cargo">Cargo</th><th data-k="ini">Inicio</th><th data-k="fin">Término</th></tr></thead><tbody id="tb"></tbody></table>
    <div class="more" id="more"></div>
   </div>
  </div>
@@ -244,10 +244,9 @@ select{appearance:auto}
 <script>
 window.addEventListener("error",e=>{const b=document.getElementById("banner");if(b&&!b.innerHTML)b.innerHTML='<div class="banner">No se pudo mostrar el tablero ('+(e.message||"error")+'). Actualice la página; si persiste, avise al administrador.</div>'});
 /* ============ CONFIGURACIÓN ============ */
-const SHEET_ID="1WdKDwiBeXCq5trhMHYmvA2a0QVgEZFsLqu5-tGXsQa8";
-const SHEET_TAB="Hoja 1";
+// Dirección del servicio de datos (Google Apps Script, ver servicio-datos/Code.gs). La hoja de cálculo NO se expone.
+const API_URL="";  // p. ej. https://script.google.com/macros/s/XXXXXXXX/exec
 const SHARE_URL="https://mpch.s.gy/personal";  // enlace corto que redirige a GitHub Pages
-const MOSTRAR_NOMBRES=true;    // false = muestra solo iniciales (versión pública)
 const DIAS_ALERTA=90;          // "por vencer" = término dentro de N días
 const EDAD_REF=65;             // referencia para "próximos a cumplir 65"
 const REFRESH_MS=300000;
@@ -262,10 +261,6 @@ const norm=s=>(s||"").toString().normalize("NFD").replace(/[\u0300-\u036f]/g,"")
 let hoy=new Date();function setHoy(){hoy=new Date();hoy.setHours(0,0,0,0)}setHoy();
 let WASVIS=false,SHOWLIST=false,DATA=[],DEMO=false,F={mod:[],org:[],uni:[],gen:[],est:[],q:"",emin:"",emax:""},LIM=30,SORT={k:"nombres",d:1};
 
-function parseCSV(t){const r=[];let row=[],c="",q=false;for(let i=0;i<t.length;i++){const ch=t[i];
- if(q){if(ch=='"'){if(t[i+1]=='"'){c+='"';i++}else q=false}else c+=ch}
- else if(ch=='"')q=true;else if(ch==","){row.push(c);c=""}else if(ch=="\n"||ch=="\r"){if(ch=="\r"&&t[i+1]=="\n")i++;row.push(c);r.push(row);row=[];c=""}else c+=ch}
- if(c||row.length){row.push(c);r.push(row)}return r.filter(x=>x.some(y=>y.trim()))}
 function pDate(s){if(s==null)return null;s=String(s).trim();if(!s)return null;let m;
  if(m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))return new Date(+m[1],m[2]-1,+m[3]);
  if(m=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/)){let y=+m[3];if(y<100)y+=2000;return new Date(y,m[2]-1,+m[1])}
@@ -277,17 +272,19 @@ function canonMod(s){const n=norm(s);if(!n)return "Sin dato";
  if(/locaci|tercero|\bos\b|servicios/.test(n))return "Locación de servicios";return s.trim()}
 function canonGen(s){const n=norm(s);if(/^(f|fem)/.test(n))return "Femenino";if(/^(m|mas)/.test(n))return "Masculino";return "No indica"}
 function fmt(d){return d?d.toLocaleDateString("es-PE",{day:"2-digit",month:"2-digit",year:"numeric"}):"—"}
-function ini(n){return n.split(/\s+/).filter(Boolean).map(x=>x[0].toUpperCase()+".").join(" ")}
 
 function calcEdad(n){if(!n||n>hoy||n.getFullYear()<1900)return null;let e=hoy.getFullYear()-n.getFullYear();const m=hoy.getMonth()-n.getMonth();if(m<0||(m==0&&hoy.getDate()<n.getDate()))e--;return e}
 function canonizar(vals){const m={},k=s=>norm(s).replace(/\s+/g," "),sc=s=>(/[áéíóúñ]/i.test(s)?2:0)+(/ (De|Del|La|Y|En|Para) /.test(s)?0:1);
  vals.forEach(v=>{if(!v)return;const c=k(v);if(!(c in m)||sc(v)>sc(m[c]))m[c]=v});return v=>(v&&m[k(v)])||v}
+const PART=new Set(["de","del","la","las","los","y","san","santa","van","von"]);
+function nombreCorto(s){const w=(s||"").trim().split(/\s+/).filter(Boolean);if(w.length<=2)return w.join(" ");
+ let k=w.length-2;const ap=[w[k]];while(k>1&&PART.has(norm(w[k-1]))){k--;ap.unshift(w[k])}return w[0]+" "+ap.join(" ")}
 const nameKey=s=>norm(s).replace(/[^a-z ]/g," ").split(/\s+/).filter(Boolean).sort().join(" ");
 let DUPS=0;
 function asignarPersonas(arr){
  const dniOf=p=>p.dni?(p.dni.length<8&&p.dni.length>=6?p.dni.padStart(8,"0"):p.dni):"";
  const byName={};arr.forEach(p=>{const d=dniOf(p);if(d){(byName[nameKey(p.nombres)]=byName[nameKey(p.nombres)]||new Set()).add(d)}});
- arr.forEach(p=>{const d=dniOf(p),nk=nameKey(p.nombres);
+ arr.forEach(p=>{if(p.pid)return;const d=dniOf(p),nk=nameKey(p.nombres);
   p.pid=d?"d"+d:(byName[nk]&&byName[nk].size==1?"d"+[...byName[nk]][0]:"n"+nk)});
  const sig={};DUPS=0;arr=arr.filter(p=>{const s=[p.pid,p.mod,p.organo,p.unidad,p.cargo,p.ini&&+p.ini,p.fin&&+p.fin].join("|");if(sig[s]){DUPS++;return false}sig[s]=1;return true});
  const G={};arr.forEach(p=>(G[p.pid]=G[p.pid]||[]).push(p));
@@ -298,44 +295,40 @@ function asignarPersonas(arr){
  const seen={};arr.forEach(p=>{if(seen[p.id]){p.id=p.id+"·"+(++seen[p.id])}else seen[p.id]=1});
  return arr}
 function personas(d){const M={};d.forEach(p=>{const q=M[p.pid];if(!q)M[p.pid]={pid:p.pid,genero:p.genero,edad:p.edad,ini:p.ini,nv:p.nv,vin:1};else{q.vin++;if(p.ini&&(!q.ini||p.ini<q.ini))q.ini=p.ini}});return Object.values(M)}
-function build(rows){setHoy();const h=rows[0].map(norm).map(x=>x.replace(/[\s_]+/g,"-"));const ix=k=>h.indexOf(k);
- const g=(r,k)=>{const i=ix(k);return i<0?"":(r[i]||"").trim()};
- const cOrg=canonizar(rows.slice(1).map(r=>g(r,"organo"))),cUni=canonizar(rows.slice(1).map(r=>g(r,"unidad-organica")));
- let arr=rows.slice(1).map((r,i)=>{const ini_=pDate(g(r,"inicio-vinculo")),fin=pDate(g(r,"termino-vinculo"));
-  const nac=pDate(g(r,"nacimiento")||g(r,"fecha-nacimiento")||g(r,"fecha-de-nacimiento")||g(r,"fecha-nac"));let edad=calcEdad(nac);if(edad==null){const e0=parseInt(g(r,"edad"),10);if(!isNaN(e0))edad=e0}let est="Vigente sin término",dias=null;
+function buildJSON(regs){setHoy();
+ const cOrg=canonizar(regs.map(r=>r.o)),cUni=canonizar(regs.map(r=>r.u));
+ let arr=regs.map((r,i)=>{const ini_=pDate(r.i),fin=pDate(r.t);const edad=(r.e==null||r.e==="")?null:+r.e;
+  let est="Vigente sin término",dias=null;
   if(fin){dias=Math.round((fin-hoy)/864e5);est=dias<0?"Vencido":dias<=DIAS_ALERTA?"Por vencer":"Vigente con término"}
   else if(ini_&&ini_>hoy)est="Por iniciar";
-  return{rid:i,dni:(g(r,"dni").replace(/\D/g,"")),id:g(r,"codigo")||String(i+1),nombres:g(r,"nombres"),genero:canonGen(g(r,"genero")),edad:edad,
-   mod:canonMod(g(r,"modalidad-contractual")),cargo:g(r,"cargo"),organo:cOrg(g(r,"organo"))||"Sin dato",unidad:cUni(g(r,"unidad-organica"))||"Sin unidad orgánica",ini:ini_,fin,est,dias}
- });arr=arr.filter(p=>p.nombres);return asignarPersonas(arr)}
+  return{rid:i,pid:r.p?"s"+r.p:"",id:String(i+1),nombres:nombreCorto(r.n),genero:canonGen(r.g),edad:isNaN(edad)?null:edad,
+   mod:canonMod(r.m),cargo:r.c||"",organo:cOrg(r.o)||"Sin dato",unidad:cUni(r.u)||"Sin unidad orgánica",ini:ini_,fin,est,dias}});
+ arr=arr.filter(p=>p.nombres);return asignarPersonas(arr)}
 
 function demo(){const N=["Ana","Luis","Rosa","Carlos","Marta","José","Elena","Pedro","Luz","Miguel","Sofía","Juan"],A=["Culqui","Pérez","Torres","Vargas","Rojas","Chávez","Mendoza","Huamán","Silva","Quispe"];
- const U=[["Alta Dirección","Secretaría General"],["Alta Dirección","Gerencia Municipal"],["Asesoramiento","Oficina de Presupuesto"],["Apoyo","Oficina de Gestión de Recursos Humanos"],["Apoyo","Oficina de Tesorería"],["Apoyo","Oficina de Abastecimiento"],["Línea","Sub Gerencia de Serenazgo"],["Línea","Sub Gerencia de Programas Sociales"],["Línea","Sub Gerencia de Turismo"],["Línea","Gerencia de Administración Tributaria"],["Línea","Sub Gerencia de Operaciones y Mantenimiento"]];
- let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;const rows=[["codigo","nombres","dni","genero","edad","modalidad-contractual","organo","unidad-organica","inicio-vinculo","termino-vinculo"]];
- for(let i=0;i<120;i++){const DM=["D.L. 276 – Nombrado","D.L. 276 – Contrato permanente","D.L. 728","D.L. 1057 – Indeterminado","D.L. 1057 – Determinado","D.L. 1057 – Confianza","Ley Servir","FAG","Locación de servicios"];const m=DM[Math.floor(Math.pow(rnd(),1.4)*DM.length)],u=U[Math.floor(rnd()*U.length)],y=2005+Math.floor(rnd()*22),mo=1+Math.floor(rnd()*12);
-  const perm=/276|728/.test(m)&&rnd()<.8;const ini=`${String(1+Math.floor(rnd()*27)).padStart(2,"0")}/${String(mo).padStart(2,"0")}/${perm?y:2026}`;
-  const fin=perm?"":`${String(28).padStart(2,"0")}/${String(1+Math.floor(rnd()*14)>12?12:1+Math.floor(rnd()*12)).padStart(2,"0")}/${rnd()<.85?2027:2026}`;
-  rows.push(["E"+String(i+1).padStart(3,"0"),N[Math.floor(rnd()*N.length)]+" "+A[Math.floor(rnd()*A.length)]+" "+A[Math.floor(rnd()*A.length)],"",rnd()<.46?"F":"M",String(24+Math.floor(rnd()*41)),m,u[0],u[1],ini,fin])}
- return rows}
+ const U=[["Alcaldía",""],["Gerencia Municipal",""],["Oficina General de Administración y Finanzas","Oficina de Tesorería"],["Oficina General de Administración y Finanzas","Oficina de Contabilidad"],["Gerencia de Desarrollo Humano y Promoción Social","Sub Gerencia de Programas Sociales"],["Gerencia de Medio Ambiente y Gestión de Riesgos","Sub Gerencia de Seguridad Ciudadana"],["Gerencia de Desarrollo Económico Local","Sub Gerencia de Turismo"],["Gerencia de Administración Tributaria",""]];
+ const DM=["D.L. 276 – Nombrado","D.L. 276 – Contrato permanente","D.L. 728","D.L. 1057 – Indeterminado","D.L. 1057 – Determinado","D.L. 1057 – Confianza","Ley Servir","FAG","Locación de servicios"];
+ let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;const out=[];
+ for(let i=0;i<120;i++){const m=DM[Math.floor(Math.pow(rnd(),1.4)*DM.length)],u=U[Math.floor(rnd()*U.length)],perm=/276|728/.test(m)&&rnd()<.8;
+  out.push({n:N[Math.floor(rnd()*N.length)]+" "+A[Math.floor(rnd()*A.length)],g:rnd()<.46?"F":"M",e:24+Math.floor(rnd()*41),m,c:"",o:u[0],u:u[1],
+   i:perm?`${2005+Math.floor(rnd()*22)}-0${1+Math.floor(rnd()*9)}-15`:"2026-0"+(1+Math.floor(rnd()*9))+"-01",t:perm?"":(rnd()<.85?"2027-12-31":"2026-12-31"),p:"x"+i})}
+ return out}
 
 let LOADING=false,LASTOK=null,SIG="",FAILS=0;
-function urlsHoja(){const t=Date.now();return[
- `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(SHEET_TAB)}&_=${t}`,
- `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=0&_=${t}`,
- `data.csv?_=${t}`]}
-async function traer(){let ult=null;for(const u of urlsHoja()){try{const c=new AbortController(),to=setTimeout(()=>c.abort(),12000);
-  const r=await fetch(u,{cache:"no-store",signal:c.signal});clearTimeout(to);if(!r.ok)throw new Error(r.status);
-  const t=await r.text();if(/^\s*<(!doctype|html)/i.test(t))throw new Error("no accesible");
-  const rows=parseCSV(t);if(rows.length)return{rows,src:u.startsWith("data.csv")?"data.csv":"Google Sheets"}}catch(e){ult=e}}throw ult||new Error("sin datos")}
+async function traer(){if(!API_URL)throw new Error("API_URL no configurada");
+ const c=new AbortController(),to=setTimeout(()=>c.abort(),15000);
+ try{const r=await fetch(API_URL+(API_URL.includes("?")?"&":"?")+"_="+Date.now(),{cache:"no-store",redirect:"follow",signal:c.signal});
+  if(!r.ok)throw new Error(r.status);const j=await r.json();if(!j||!Array.isArray(j.registros))throw new Error(j&&j.error?j.error:"respuesta inválida");return j.registros}
+ finally{clearTimeout(to)}}
 function estado_(msg,cls){const e=$("#upd");e.className="fecha "+(cls||"");e.innerHTML=msg}
 function hora(d){return d.toLocaleString("es-PE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}
 async function load(manual){if(LOADING)return;LOADING=true;const b=$("#refresh");b.classList.add("busy");b.disabled=true;estado_("Actualizando…");
- try{const{rows,src}=await traer();const d=build(rows);FAILS=0;
+ try{const regs=await traer();const d=buildJSON(regs);FAILS=0;
   if(d.length){DATA=d;DEMO=false;LASTOK=new Date();estado_("Actualizado "+hora(LASTOK)+(DUPS?"<br>"+DUPS+" registro"+(DUPS>1?"s idénticos omitidos":" idéntico omitido"):""),"ok")}
-  else{if(!DATA.length||DEMO){DATA=build(demo());DEMO=true}estado_("La hoja no tiene registros"+(LASTOK?" · último dato "+hora(LASTOK):""),"warn")}
- }catch(e){FAILS++;if(!DATA.length){DATA=build(demo());DEMO=true}
-  estado_(LASTOK?"Sin conexión · mostrando datos de "+hora(LASTOK):"No se pudo leer la hoja · datos de ejemplo","err")}
- $("#banner").innerHTML=DEMO?'<div class="banner">DATOS DE EJEMPLO · La hoja no tiene registros o no es accesible. Compártala como «Cualquier persona con el enlace: lector».</div>':"";
+  else{if(!API_URL&&(!DATA.length||DEMO)){DATA=buildJSON(demo());DEMO=true}estado_("El servicio no devolvió registros"+(LASTOK?" · último dato "+hora(LASTOK):""),"warn")}
+ }catch(e){FAILS++;if(!DATA.length&&!API_URL){DATA=buildJSON(demo());DEMO=true}
+  estado_(LASTOK?"Sin conexión · mostrando datos de "+hora(LASTOK):"No se pudo conectar con el servicio de datos"+(DEMO?" · datos de ejemplo":""),"err")}
+ $("#banner").innerHTML=DEMO?'<div class="banner">DATOS DE EJEMPLO · Configure API_URL con la dirección del servicio de datos.</div>':(!DATA.length?'<div class="banner">No se pudo obtener la información. Pulse «Actualizar» o intente más tarde.</div>':"");
  const sig=JSON.stringify([uniq(p=>p.mod),uniq(p=>p.organo),uniq(p=>p.unidad)]);
  if(sig!==SIG&&!(document.activeElement&&/INPUT|SELECT/.test(document.activeElement.tagName))){SIG=sig;buildFilters()}
  render();LOADING=false;b.classList.remove("busy");b.disabled=false}
@@ -451,7 +444,7 @@ function venc(d){const M=[];for(let i=0;i<12;i++){const x=new Date(hoy.getFullYe
  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%">`;M.forEach((z,i)=>{const h=z.n/mx*80,x=i*bw+4;s+=`<rect x="${x}" y="${100-h}" width="${bw-8}" height="${h}" rx="3" fill="${i<3?COL.nar:COL.azul}"/>${z.n?`<text x="${x+(bw-8)/2}" y="${96-h}" font-size="10" text-anchor="middle" fill="${COL.navy}" font-weight="700">${z.n}</text>`:""}<text x="${x+(bw-8)/2}" y="116" font-size="9" text-anchor="middle" fill="${COL.gris}">${nm[z.m]}</text>`});
  s+="</svg>";const tot=M.reduce((a,z)=>a+z.n,0);$("#c-venc").innerHTML=`<div style="font-size:12px;margin-bottom:4px"><b>${tot}</b> vínculos vencen en los próximos 12 meses (naranja: próximos 3 meses)</div>`+s}
 
-function nombre(p){return MOSTRAR_NOMBRES?p.nombres:ini(p.nombres)}
+function nombre(p){return p.nombres}
 function stc(e){return e=="Vencido"?"st-x":e=="Por vencer"?"st-p":e=="Por iniciar"?"st-i":"st-v"}
 const dvTag=p=>p.nv>1?`<span class="tag dv" title="Esta persona tiene ${p.nv} vínculos registrados (p. ej., designación temporal en cargo de confianza)">${p.nv} vínculos</span>`:"";
 function list(d){const s=SORT;const a=d.slice().sort((x,y)=>{const A=s.k=="nombres"?x.nombres:x[s.k],B=s.k=="nombres"?y.nombres:y[s.k];
