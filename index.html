@@ -242,10 +242,10 @@ h1:after{background:var(--celeste);height:5px;width:64%}
     <div class="card"><h2>Modalidad contractual<small>Toque una barra para filtrar</small></h2><div id="c-mod"></div></div>
     <div class="card" id="r276-card"><h2>Régimen D.L. 276<small>Nombrados y contrato permanente</small></h2><div id="c-276"></div></div>
     <div class="card" id="cas-card"><h2>Régimen D.L. 1057 (CAS)<small>Indeterminado, determinado y de confianza</small></h2><div id="c-cas"></div></div>
-    <div class="card" id="det-card"><h2>D.L. 1057 determinado<small>Tiempo de servicio por tramos anuales · solo vínculos vigentes</small></h2>
+    <div class="card" id="det-card"><h2>D.L. 1057 determinado<small>Tiempo de servicio por tramos anuales · toque una barra para filtrar</small></h2>
      <div class="seg" id="det-seg"><button data-m="hoy" class="on">A la fecha de hoy</button><button data-m="fin">Al término del vínculo</button></div><div id="c-det"></div></div>
     <div class="card"><h2>Dotación por órgano<small>Según estructura del ROF</small></h2><div id="c-org"></div></div>
-    <div class="card full"><h2>Tiempo de servicio<small>Años desde el inicio del vínculo, a la fecha de hoy</small></h2><div id="c-ant"></div></div>
+    <div class="card"><h2>Tiempo de servicio<small>Años desde el inicio del vínculo, a la fecha de hoy</small></h2><div id="c-ant"></div></div>
    </div>
   </div>
   <div id="backbar" style="display:none"><button class="backbtn" id="back"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Volver al inicio</button></div>
@@ -288,7 +288,7 @@ const MODCOL={"D.L. 276":"#00528C","D.L. 728":"#202B43","D.L. 1057":"#F6A117","L
 const $=s=>document.querySelector(s);
 const norm=s=>(s||"").toString().normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
 let hoy=new Date();function setHoy(){hoy=new Date();hoy.setHours(0,0,0,0)}setHoy();
-let WASVIS=false,SHOWLIST=false,DATA=[],DEMO=false,F={mod:[],org:[],uni:[],gen:[],est:[],q:"",emin:"",emax:""},LIM=30,SORT={k:"nombres",d:1};
+let WASVIS=false,SHOWLIST=false,DATA=[],DEMO=false,F={mod:[],org:[],uni:[],gen:[],est:[],tsv:[],q:"",emin:"",emax:""},LIM=30,SORT={k:"nombres",d:1};
 
 function parseCSV(t){const r=[];let row=[],c="",q=false;for(let i=0;i<t.length;i++){const ch=t[i];
  if(q){if(ch=='"'){if(t[i+1]=='"'){c+='"';i++}else q=false}else c+=ch}
@@ -396,6 +396,7 @@ function filt(skip){return DATA.filter(p=>{
  if(skip!="uni"&&F.uni.length&&!F.uni.includes(p.unidad))return false;
  if(F.gen.length&&!F.gen.includes(p.genero))return false;
  if(F.est.length&&!F.est.includes(p.est))return false;
+ if(F.tsv.length&&!(p.mod=="D.L. 1057 – Determinado"&&p.est!="Vencido"&&F.tsv.some(k=>{const[m,y]=k.split(":"),v=m=="hoy"?p.sh:p.st;return y=="nd"?v==null:v!=null&&Math.floor(v/12)==+y})))return false;
  if(F.emin!==""&&(p.edad==null||p.edad<+F.emin))return false;
  if(F.emax!==""&&(p.edad==null||p.edad>+F.emax))return false;
  if(F.q&&!norm(p.nombres+" "+p.id+" "+p.unidad).includes(norm(F.q)))return false;return true})}
@@ -431,13 +432,13 @@ function bind(){document.querySelectorAll(".opt").forEach(e=>e.onclick=()=>{cons
  document.querySelectorAll("#fe2").forEach(e=>e.oninput=()=>{F.emax=e.value;sync(false)});
  document.querySelectorAll("#fclear").forEach(e=>e.onclick=clear)}
 function sync(rebuild){LIM=30;if(rebuild)buildFilters();render();url()}
-function clear(){SHOWLIST=false;F={mod:[],org:[],uni:[],gen:[],est:[],q:"",emin:"",emax:""};sync(true)}
-function nF(){return F.mod.length+F.org.length+F.uni.length+F.gen.length+F.est.length+(F.q?1:0)+(F.emin!==""||F.emax!==""?1:0)}
+function clear(){SHOWLIST=false;F={mod:[],org:[],uni:[],gen:[],est:[],tsv:[],q:"",emin:"",emax:""};sync(true)}
+function nF(){return F.mod.length+F.org.length+F.uni.length+F.gen.length+F.est.length+F.tsv.length+(F.q?1:0)+(F.emin!==""||F.emax!==""?1:0)}
 
 function render(){const d=filt();
  const n=nF();const nb=$("#nb");nb.style.display=n?"":"none";nb.textContent=n;
- $("#chips").innerHTML=[...F.mod,...F.org,...F.uni,...F.gen,...F.est].map(v=>`<button class="chip" data-v="${v}">${v}</button>`).join("")+(F.q?`<button class="chip" data-q="1">“${F.q}”</button>`:"")+(F.emin!==""||F.emax!==""?`<button class="chip" data-e="1">Edad ${F.emin||0}–${F.emax||"+"}</button>`:"");
- document.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{if(c.dataset.q)F.q="";else if(c.dataset.e){F.emin="";F.emax=""}else for(const k of["mod","org","uni","gen","est"])F[k]=F[k].filter(x=>x!=c.dataset.v);sync(true)});
+ $("#chips").innerHTML=[...F.mod,...F.org,...F.uni,...F.gen,...F.est].map(v=>`<button class="chip" data-v="${v}">${v}</button>`).join("")+F.tsv.map(k=>`<button class="chip" data-t="${k}">${tsvLabel(k)}</button>`).join("")+(F.q?`<button class="chip" data-q="1">“${F.q}”</button>`:"")+(F.emin!==""||F.emax!==""?`<button class="chip" data-e="1">Edad ${F.emin||0}–${F.emax||"+"}</button>`:"");
+ document.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{if(c.dataset.t)F.tsv=F.tsv.filter(x=>x!=c.dataset.t);else if(c.dataset.q)F.q="";else if(c.dataset.e){F.emin="";F.emax=""}else for(const k of["mod","org","uni","gen","est"])F[k]=F[k].filter(x=>x!=c.dataset.v);sync(true)});
  kpis(d);modChart(d);orgChart(d);r276(d);casCard(d);detChart(d);
  antig(d);
  list(d);const vis=SHOWLIST||nF()>0;$("#list").style.display=vis?"":"none";$("#backbar").style.display=vis?"":"none";$("#kpis").style.display=vis?"none":"";document.querySelector(".grid").style.display=vis?"none":"";if(vis&&!WASVIS)window.scrollTo({top:0});WASVIS=vis;$("#verwrap").style.display=vis?"none":"";$("#verlista").textContent=`Ver listado del personal (${d.length})`}
@@ -472,14 +473,17 @@ function regCard(d,out,card,T,etq){const c=cnt(d,p=>p.mod),tot=T.reduce((s,t)=>s
 function r276(d){regCard(d,"#c-276","#r276-card",[["D.L. 276 – Nombrado","Nombrado","#00528C","Con nombramiento"],["D.L. 276 – Contrato permanente","Contrato permanente","#F6A117","Contratado, sin nombramiento"],["D.L. 276 – Sin precisar","Sin precisar","#8D9DA6","Falta indicar el tipo en la hoja",1]],"servidores bajo el D.L. 276")}
 function casCard(d){regCard(d,"#c-cas","#cas-card",[["D.L. 1057 – Indeterminado","Indeterminado","#00528C","Labores permanentes"],["D.L. 1057 – Determinado","Determinado","#F6A117","Suplencia o necesidad transitoria"],["D.L. 1057 – Confianza","Confianza","#202B43","Plazo determinado; exceptuado de la Ley 31131"],["D.L. 1057 – Sin precisar","Sin precisar","#8D9DA6","Falta indicar el tipo en la hoja",1]],"servidores bajo el D.L. 1057")}
 let DETMODE="hoy";
+const tsvName=y=>y=="nd"?"Sin fecha de inicio"+(DETMODE=="fin"?" o de término":""):y==0?"Menos de 1 año":y==1?"1 año":y+" años";
+function tsvLabel(k){const[m,y]=k.split(":");return "CAS determinado · "+(y=="nd"?"Sin fecha":y==0?"Menos de 1 año":y==1?"1 año":y+" años")+" ("+(m=="hoy"?"a hoy":"al término")+")"}
 function detChart(d){const D=d.filter(p=>p.mod=="D.L. 1057 – Determinado"&&p.est!="Vencido");
  $("#det-card").style.display=D.length?"":"none";if(!D.length)return;
  document.querySelectorAll("#det-seg button").forEach(b=>{b.classList.toggle("on",b.dataset.m==DETMODE);b.onclick=()=>{DETMODE=b.dataset.m;detChart(filt())}});
- const key=p=>DETMODE=="hoy"?p.sh:p.st,M={},none=DETMODE=="hoy"?"Sin fecha de inicio":"Sin fecha de inicio o de término";let nd=0;
+ const key=p=>DETMODE=="hoy"?p.sh:p.st,M={};let nd=0;
  D.forEach(p=>{const v=key(p);if(v==null){nd++;return}const y=Math.floor(v/12);M[y]=(M[y]||0)+1});
- const e=Object.keys(M).map(Number).sort((a,b)=>a-b).map(y=>[y==0?"Menos de 1 año":y==1?"1 año":y+" años",M[y]]);if(nd)e.push([none,nd]);
+ const e=Object.keys(M).map(Number).sort((a,b)=>a-b).map(y=>[y,M[y]]);if(nd)e.push(["nd",nd]);
  const mx=Math.max(1,...e.map(x=>x[1]));
- $("#c-det").innerHTML=e.map(([k,v])=>`<div class="bar" style="cursor:default"><span>${k}</span><div class="t"><i style="width:${v/mx*100}%;background:${k==none?"#8D9DA6":COL.nar}"></i></div><b>${v}</b></div>`).join("")+`<div class="meta" style="margin-top:8px">${D.length} vínculos vigentes · ${DETMODE=="hoy"?"tiempo hasta hoy":"tiempo hasta su fecha de término"}</div>`}
+ $("#c-det").innerHTML=`<div style="font-size:12px;margin-bottom:6px"><b>${D.length}</b> vínculos vigentes de D.L. 1057 determinado</div>`+e.map(([y,v])=>{const k=DETMODE+":"+y;return `<div class="bar ${F.tsv.includes(k)?"act":""}" data-t="${k}"><span>${tsvName(y)}</span><div class="t"><i style="width:${v/mx*100}%${y=="nd"?";background:#8D9DA6":""}"></i></div><b>${v}</b></div>`}).join("");
+ document.querySelectorAll("#c-det .bar").forEach(b=>b.onclick=()=>{const i=F.tsv.indexOf(b.dataset.t);i<0?F.tsv.push(b.dataset.t):F.tsv.splice(i,1);sync(true)})}
 let ORGALL=false;
 function orgChart(d){const e=Object.entries(cnt(d,p=>p.organo)).sort((a,b)=>b[1]-a[1]);const n=e.length;
  barsRaw("#c-org",ORGALL?e:e.slice(0,5),"org");
@@ -516,8 +520,8 @@ $("#n-filt").onclick=()=>$("#panel").classList.add("open");
 $("#pclose").onclick=$("#papply").onclick=()=>{$("#panel").classList.remove("open");if(nF())go("list")};
 $("#pclear").onclick=clear;
 function url(){const p=new URLSearchParams();if(F.mod.length)p.set("m",F.mod.join("~"));if(F.org.length)p.set("o",F.org.join("~"));if(F.uni.length)p.set("u",F.uni.join("~"));
- if(F.gen.length)p.set("g",F.gen.join("~"));if(F.est.length)p.set("e",F.est.join("~"));if(F.q)p.set("q",F.q);const s=p.toString();history.replaceState(null,"",s?"?"+s:location.pathname)}
-function readURL(){const p=new URLSearchParams(location.search),a=k=>p.get(k)?p.get(k).split("~"):[];F.mod=a("m");F.org=a("o");F.uni=a("u");F.gen=a("g");F.est=a("e");F.q=p.get("q")||""}
+ if(F.gen.length)p.set("g",F.gen.join("~"));if(F.est.length)p.set("e",F.est.join("~"));if(F.tsv.length)p.set("t",F.tsv.join("~"));if(F.q)p.set("q",F.q);const s=p.toString();history.replaceState(null,"",s?"?"+s:location.pathname)}
+function readURL(){const p=new URLSearchParams(location.search),a=k=>p.get(k)?p.get(k).split("~"):[];F.mod=a("m");F.org=a("o");F.uni=a("u");F.gen=a("g");F.est=a("e");F.tsv=a("t");F.q=p.get("q")||""}
 $("#share").onclick=async()=>{const base=SHARE_URL||location.origin+location.pathname;const l=base+(location.search||"");
  try{if(navigator.share){await navigator.share({title:"Dotación de Personal · MPCH",url:l})}else{await navigator.clipboard.writeText(l);alert("Enlace copiado")}}catch(e){}}
 readURL();load();
