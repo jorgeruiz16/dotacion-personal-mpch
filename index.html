@@ -215,6 +215,7 @@ h1:after{background:var(--celeste);height:5px;width:64%}
 .kicon:after{content:"";position:absolute;top:-2px;right:-2px;width:16px;height:16px;border-radius:50%;background:var(--naranja);border:3px solid #fff}
 @media(min-width:700px){.kicon{width:104px;height:104px}.kicon svg{width:62px;height:62px}}
 @media(min-width:700px){h1{max-width:calc(100% - 200px)}}
+.seg{display:flex;gap:6px;margin:0 0 10px;flex-wrap:wrap}.seg button{border:1px solid #00528C;background:#fff;color:#00528C;border-radius:999px;padding:6px 12px;font:600 12px/1 inherit;cursor:pointer}.seg button.on{background:#00528C;color:#fff}
 </style>
 </head>
 <body>
@@ -241,8 +242,10 @@ h1:after{background:var(--celeste);height:5px;width:64%}
     <div class="card"><h2>Modalidad contractual<small>Toque una barra para filtrar</small></h2><div id="c-mod"></div></div>
     <div class="card" id="r276-card"><h2>Régimen D.L. 276<small>Nombrados y contrato permanente</small></h2><div id="c-276"></div></div>
     <div class="card" id="cas-card"><h2>Régimen D.L. 1057 (CAS)<small>Indeterminado, determinado y de confianza</small></h2><div id="c-cas"></div></div>
+    <div class="card" id="det-card"><h2>D.L. 1057 determinado<small>Tiempo de servicio por tramos anuales · solo vínculos vigentes</small></h2>
+     <div class="seg" id="det-seg"><button data-m="hoy" class="on">A la fecha de hoy</button><button data-m="fin">Al término del vínculo</button></div><div id="c-det"></div></div>
     <div class="card"><h2>Dotación por órgano<small>Según estructura del ROF</small></h2><div id="c-org"></div></div>
-    <div class="card full"><h2>Antigüedad<small>Años desde el inicio del vínculo</small></h2><div id="c-ant"></div></div>
+    <div class="card full"><h2>Tiempo de servicio<small>Años desde el inicio del vínculo, a la fecha de hoy</small></h2><div id="c-ant"></div></div>
    </div>
   </div>
   <div id="backbar" style="display:none"><button class="backbtn" id="back"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Volver al inicio</button></div>
@@ -251,7 +254,7 @@ h1:after{background:var(--celeste);height:5px;width:64%}
    <div class="sec"><h2 id="ltitle">Personal</h2><span style="display:flex;gap:6px"><button class="btn ghost" id="share">Compartir</button></span></div>
    <div class="cards" id="cards"></div>
    <table id="tbl"><thead><tr>
-    <th data-k="nombres">Nombre y apellido</th><th data-k="edad">Edad</th><th data-k="mod">Modalidad</th><th data-k="organo">Órgano</th><th data-k="unidad">Unidad orgánica</th><th data-k="cargo">Cargo</th><th data-k="ini">Inicio</th><th data-k="fin">Término</th></tr></thead><tbody id="tb"></tbody></table>
+    <th data-k="nombres">Nombre y apellido</th><th data-k="edad">Edad</th><th data-k="mod">Modalidad</th><th data-k="organo">Órgano</th><th data-k="unidad">Unidad orgánica</th><th data-k="cargo">Cargo</th><th data-k="ini">Inicio</th><th data-k="sh">Tiempo de servicio</th><th data-k="fin">Término</th></tr></thead><tbody id="tb"></tbody></table>
    <div class="more" id="more"></div>
   </div>
  </div>
@@ -342,13 +345,17 @@ function rowsToRegs(rows){setHoy();const H=rows[0].map(norm).map(x=>x.replace(/[
  return rows.slice(1).map(r=>{let e=calcEdad(pDate(g(r,"nacimiento")||g(r,"fecha-nacimiento")||g(r,"fecha-de-nacimiento")||g(r,"fecha-nac")));
   if(e==null){const e0=parseInt(g(r,"edad"),10);if(!isNaN(e0))e=e0}
   return{n:g(r,"nombres"),d:g(r,"dni").replace(/\D/g,""),g:g(r,"genero"),e,m:g(r,"modalidad-contractual"),c:g(r,"cargo"),o:g(r,"organo"),u:g(r,"unidad-organica"),i:g(r,"inicio-vinculo"),t:g(r,"termino-vinculo")}})}
+function mdiff(a,b){if(!a||!b||b<a)return null;let m=(b.getFullYear()-a.getFullYear())*12+b.getMonth()-a.getMonth();if(b.getDate()<a.getDate())m--;return Math.max(0,m)}
+function plus1(d){const x=new Date(d);x.setDate(x.getDate()+1);return x}
+function fmtSvc(m){if(m==null)return"—";const y=Math.floor(m/12),r=m%12;if(!y)return r?r+" m":"< 1 mes";return y+(y==1?" año":" años")+(r?" "+r+" m":"")}
 function buildJSON(regs){setHoy();
  const cOrg=canonizar(regs.map(r=>r.o)),cUni=canonizar(regs.map(r=>r.u));
  let arr=regs.map((r,i)=>{const ini_=pDate(r.i),fin=pDate(r.t);const edad=(r.e==null||r.e==="")?null:+r.e;
   let est="Vigente sin término",dias=null;
   if(fin){dias=Math.round((fin-hoy)/864e5);est=dias<0?"Vencido":dias<=DIAS_ALERTA?"Por vencer":"Vigente con término"}
   else if(ini_&&ini_>hoy)est="Por iniciar";
-  return{rid:i,pid:r.p?"s"+r.p:"",dni:r.d||"",nk:hash53(nameKey(r.n||"")),id:String(i+1),nombres:nombreCorto(r.n),genero:canonGen(r.g),edad:isNaN(edad)?null:edad,
+  const sh=ini_&&ini_<=hoy?mdiff(ini_,fin&&fin<hoy?plus1(fin):hoy):null,st=ini_&&fin?mdiff(ini_,plus1(fin)):null;
+  return{rid:i,pid:r.p?"s"+r.p:"",sh,st,dni:r.d||"",nk:hash53(nameKey(r.n||"")),id:String(i+1),nombres:nombreCorto(r.n),genero:canonGen(r.g),edad:isNaN(edad)?null:edad,
    mod:canonMod(r.m),cargo:r.c||"",organo:cOrg(r.o)||"Sin dato",unidad:cUni(r.u)||"Sin unidad orgánica",ini:ini_,fin,est,dias}});
  arr=arr.filter(p=>p.nombres);return asignarPersonas(arr)}
 
@@ -431,7 +438,7 @@ function render(){const d=filt();
  const n=nF();const nb=$("#nb");nb.style.display=n?"":"none";nb.textContent=n;
  $("#chips").innerHTML=[...F.mod,...F.org,...F.uni,...F.gen,...F.est].map(v=>`<button class="chip" data-v="${v}">${v}</button>`).join("")+(F.q?`<button class="chip" data-q="1">“${F.q}”</button>`:"")+(F.emin!==""||F.emax!==""?`<button class="chip" data-e="1">Edad ${F.emin||0}–${F.emax||"+"}</button>`:"");
  document.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{if(c.dataset.q)F.q="";else if(c.dataset.e){F.emin="";F.emax=""}else for(const k of["mod","org","uni","gen","est"])F[k]=F[k].filter(x=>x!=c.dataset.v);sync(true)});
- kpis(d);modChart(d);orgChart(d);r276(d);casCard(d);
+ kpis(d);modChart(d);orgChart(d);r276(d);casCard(d);detChart(d);
  antig(d);
  list(d);const vis=SHOWLIST||nF()>0;$("#list").style.display=vis?"":"none";$("#backbar").style.display=vis?"":"none";$("#kpis").style.display=vis?"none":"";document.querySelector(".grid").style.display=vis?"none":"";if(vis&&!WASVIS)window.scrollTo({top:0});WASVIS=vis;$("#verwrap").style.display=vis?"none":"";$("#verlista").textContent=`Ver listado del personal (${d.length})`}
 function avg(a){return a.length?a.reduce((x,y)=>x+y,0)/a.length:0}
@@ -446,7 +453,7 @@ function kpis(d){const P=personas(d),dVig=d.filter(p=>p.est!="Vencido"),PV=perso
   <div class="grow"><span>${IC_M}Varones <b>${m}</b><small>${pc(m)}%</small></span><span>${IC_F}Mujeres <b>${f}</b><small>${gt?100-pc(m):0}%</small></span></div></div>`+
  sm([ed.length?avg(ed).toFixed(1):"—","años · "+ed.length+" de "+t+" con dato"],"Edad promedio")+
  `<div class="kpi o click" data-k="est" data-v="Por vencer"><div class="v">${pv}</div><div class="l">Vinculación por vencer</div><div class="n">personas con vínculo que termina en ≤ ${DIAS_ALERTA} días</div></div>`+
- sm([ant.toFixed(1),"años de vínculo"],"Antigüedad media")+
+ sm([ant.toFixed(1),"años de vínculo"],"Tiempo de servicio medio")+
  sm([may,ed.length+" de "+t+" con fecha de nacimiento"],`Edad ≥ ${EDAD_REF-5}`);
  document.querySelectorAll(".kpi.click").forEach(e=>e.onclick=()=>{F.est=[e.dataset.v];sync(true);go("list")})}
 function bars(sel,o,key,order){let e=Object.entries(o);if(order)e.sort((a,b)=>(order.indexOf(a[0])+99)%99-(order.indexOf(b[0])+99)%99||b[1]-a[1]);else e.sort((a,b)=>b[1]-a[1]);barsRaw(sel,e,key)}
@@ -464,6 +471,15 @@ function regCard(d,out,card,T,etq){const c=cnt(d,p=>p.mod),tot=T.reduce((s,t)=>s
  document.querySelectorAll(out+" .casrow").forEach(b=>b.onclick=()=>{const a=F.mod,v=b.dataset.v,i=a.indexOf(v);i<0?a.push(v):a.splice(i,1);sync(true)})}
 function r276(d){regCard(d,"#c-276","#r276-card",[["D.L. 276 – Nombrado","Nombrado","#00528C","Con nombramiento"],["D.L. 276 – Contrato permanente","Contrato permanente","#F6A117","Contratado, sin nombramiento"],["D.L. 276 – Sin precisar","Sin precisar","#8D9DA6","Falta indicar el tipo en la hoja",1]],"servidores bajo el D.L. 276")}
 function casCard(d){regCard(d,"#c-cas","#cas-card",[["D.L. 1057 – Indeterminado","Indeterminado","#00528C","Labores permanentes"],["D.L. 1057 – Determinado","Determinado","#F6A117","Suplencia o necesidad transitoria"],["D.L. 1057 – Confianza","Confianza","#202B43","Plazo determinado; exceptuado de la Ley 31131"],["D.L. 1057 – Sin precisar","Sin precisar","#8D9DA6","Falta indicar el tipo en la hoja",1]],"servidores bajo el D.L. 1057")}
+let DETMODE="hoy";
+function detChart(d){const D=d.filter(p=>p.mod=="D.L. 1057 – Determinado"&&p.est!="Vencido");
+ $("#det-card").style.display=D.length?"":"none";if(!D.length)return;
+ document.querySelectorAll("#det-seg button").forEach(b=>{b.classList.toggle("on",b.dataset.m==DETMODE);b.onclick=()=>{DETMODE=b.dataset.m;detChart(filt())}});
+ const key=p=>DETMODE=="hoy"?p.sh:p.st,M={},none=DETMODE=="hoy"?"Sin fecha de inicio":"Sin fecha de inicio o de término";let nd=0;
+ D.forEach(p=>{const v=key(p);if(v==null){nd++;return}const y=Math.floor(v/12);M[y]=(M[y]||0)+1});
+ const e=Object.keys(M).map(Number).sort((a,b)=>a-b).map(y=>[y==0?"Menos de 1 año":y==1?"1 año":y+" años",M[y]]);if(nd)e.push([none,nd]);
+ const mx=Math.max(1,...e.map(x=>x[1]));
+ $("#c-det").innerHTML=e.map(([k,v])=>`<div class="bar" style="cursor:default"><span>${k}</span><div class="t"><i style="width:${v/mx*100}%;background:${k==none?"#8D9DA6":COL.nar}"></i></div><b>${v}</b></div>`).join("")+`<div class="meta" style="margin-top:8px">${D.length} vínculos vigentes · ${DETMODE=="hoy"?"tiempo hasta hoy":"tiempo hasta su fecha de término"}</div>`}
 let ORGALL=false;
 function orgChart(d){const e=Object.entries(cnt(d,p=>p.organo)).sort((a,b)=>b[1]-a[1]);const n=e.length;
  barsRaw("#c-org",ORGALL?e:e.slice(0,5),"org");
@@ -488,8 +504,8 @@ function list(d){const s=SORT;const a=d.slice().sort((x,y)=>{const A=s.k=="nombr
   if(A==null)return 1;if(B==null)return -1;return (A instanceof Date||typeof A=="number"?A-B:String(A).localeCompare(B,"es"))*s.d});
  {const np=new Set(a.map(p=>p.pid)).size;$("#ltitle").textContent=np==a.length?`Personal (${a.length})`:`Personal (${np} personas · ${a.length} vínculos)`}const v=a.slice(0,LIM);
  $("#cards").innerHTML=v.length?v.map(p=>`<div class="person"><div class="nm">${gic(p)}${nombre(p)}${dvTag(p)}</div><div style="margin-top:4px"><span class="tag">${p.mod}</span><span class="tag ${stc(p.est)}">${p.est}</span></div>
-  <div class="meta">${p.organo}${p.unidad&&p.unidad!="Sin unidad orgánica"?" · "+p.unidad:""}</div>${p.cargo?`<div class="meta"><b>${p.cargo}</b></div>`:""}<div class="meta">${p.edad!=null?p.edad+" años · ":""}Inicio ${fmt(p.ini)} · Término ${p.fin?fmt(p.fin):"sin término"}</div></div>`).join(""):'<div class="empty">No hay personas con estos filtros.</div>';
- $("#tb").innerHTML=v.map(p=>`<tr><td><span class="nmc">${gic(p)}<b>${nombre(p)}</b>${dvTag(p)}</span></td><td>${p.edad??"—"}</td><td><span class="tag">${p.mod}</span></td><td>${p.organo}</td><td>${p.unidad}</td><td>${p.cargo||"—"}</td><td>${fmt(p.ini)}</td><td><span class="tag ${stc(p.est)}">${p.fin?fmt(p.fin):"Sin término"}</span></td></tr>`).join("");
+  <div class="meta">${p.organo}${p.unidad&&p.unidad!="Sin unidad orgánica"?" · "+p.unidad:""}</div>${p.cargo?`<div class="meta"><b>${p.cargo}</b></div>`:""}<div class="meta">${p.edad!=null?p.edad+" años · ":""}Inicio ${fmt(p.ini)} · Término ${p.fin?fmt(p.fin):"sin término"}</div><div class="meta">Tiempo de servicio: hoy ${fmtSvc(p.sh)}${p.fin?` · al ${fmt(p.fin)} ${fmtSvc(p.st)}`:""}</div></div>`).join(""):'<div class="empty">No hay personas con estos filtros.</div>';
+ $("#tb").innerHTML=v.map(p=>`<tr><td><span class="nmc">${gic(p)}<b>${nombre(p)}</b>${dvTag(p)}</span></td><td>${p.edad??"—"}</td><td><span class="tag">${p.mod}</span></td><td>${p.organo}</td><td>${p.unidad}</td><td>${p.cargo||"—"}</td><td>${fmt(p.ini)}</td><td>Hoy: ${fmtSvc(p.sh)}${p.fin?`<br><small>Al ${fmt(p.fin)}: ${fmtSvc(p.st)}</small>`:""}</td><td><span class="tag ${stc(p.est)}">${p.fin?fmt(p.fin):"Sin término"}</span></td></tr>`).join("");
  $("#more").innerHTML=a.length>LIM?`<button class="btn" id="mb">Ver más (${a.length-LIM})</button>`:"";if($("#mb"))$("#mb").onclick=()=>{LIM+=50;list(filt())}}
 document.querySelectorAll("th").forEach(t=>t.onclick=()=>{SORT=SORT.k==t.dataset.k?{k:t.dataset.k,d:-SORT.d}:{k:t.dataset.k,d:1};list(filt())});
 
