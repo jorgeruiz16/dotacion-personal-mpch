@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#00528C">
-<title>Tablero de Dotación de Personal · MPCH 2027–2030</title>
+<title>Estado situacional del personal · MPCH</title>
 <link rel="icon" href="assets/logo-vertical.png">
 
 <style>
@@ -216,6 +216,7 @@ h1:after{background:var(--celeste);height:5px;width:64%}
 @media(min-width:700px){.kicon{width:104px;height:104px}.kicon svg{width:62px;height:62px}}
 @media(min-width:700px){h1{max-width:calc(100% - 200px)}}
 .seg{display:flex;gap:6px;margin:0 0 10px;flex-wrap:wrap}.seg button{border:1px solid #00528C;background:#fff;color:#00528C;border-radius:999px;padding:6px 12px;font:600 12px/1 inherit;cursor:pointer}.seg button.on{background:#00528C;color:#fff}
+.hero .hsub{margin:2px 0 0;font-size:14px;font-weight:700;color:var(--celeste);position:relative}.hero .hupd{margin:4px 0 0;font-size:12px;color:#fff;opacity:.9;position:relative}
 </style>
 </head>
 <body>
@@ -223,8 +224,9 @@ h1:after{background:var(--celeste);height:5px;width:64%}
  <div class="brand"><img src="assets/logo-horizontal.png" alt="Municipalidad Provincial de Chachapoyas">
  <div class="actions"><button class="rbtn" id="refresh" title="Actualizar datos ahora" aria-label="Actualizar datos"><span class="ri"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.2L4 8.5M4 4v4.5h4.5M4 13a8 8 0 0 0 14.5 4.2l1.5-1.7M20 20v-4.5h-4.5"/></svg></span><span class="rt">Actualizar</span></button><div class="fecha" id="upd">Cargando…</div></div></div></div>
  <div class="hero"><div class="hwrap">
- <div class="eyebrow">Recursos humanos · Gobierno Provincial 2027–2030</div>
- <h1>Tablero de Dotación de Personal</h1>
+ <h1>Estado situacional del personal</h1>
+ <p class="hsub">MPCH · Situación al cierre de la gestión 2023–2026</p>
+ <p class="hupd" id="hupd">Cargando datos…</p>
  <img class="esl" src="assets/eslogan.png" alt="Juntos haciendo historia">
  </div></div>
  <svg class="wave" viewBox="0 0 1440 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0,40 L0,20 C200,42 420,2 720,16 C1000,30 1220,42 1440,12 L1440,40 Z" fill="#F4F9FD"/></svg>
@@ -377,7 +379,9 @@ async function traer(){let ult=null;for(const u of urlsHoja()){try{const c=new A
   const r=await fetch(u,{cache:"no-store",signal:c.signal});clearTimeout(to);if(!r.ok)throw new Error(r.status);
   const t=await r.text();if(/^\s*<(!doctype|html)/i.test(t))throw new Error("no accesible");
   const rows=parseCSV(t);if(rows.length)return rowsToRegs(rows)}catch(e){ult=e}}throw ult||new Error("sin datos")}
-function estado_(msg,cls){const e=$("#upd");e.className="fecha "+(cls||"");e.innerHTML=msg}
+function estado_(msg,cls){const e=$("#upd");e.className="fecha "+(cls||"");e.innerHTML=msg;
+ const u=$("#hupd");if(u)u.textContent=DEMO?"Datos de ejemplo · la hoja no se pudo leer":LASTOK?"Datos actualizados al "+LASTOK.toLocaleDateString("es-PE",{day:"2-digit",month:"2-digit",year:"numeric"})+" · "+LASTOK.toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit"}):"Cargando datos…"}
+const dd=v=>!v||v=="Sin dato"||v=="Sin unidad orgánica"?"—":v;
 function hora(d){return d.toLocaleString("es-PE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}
 async function load(manual){if(LOADING)return;LOADING=true;const b=$("#refresh");b.classList.add("busy");b.disabled=true;estado_("Actualizando…");
  try{const regs=await traer();const d=buildJSON(regs);FAILS=0;
@@ -507,9 +511,9 @@ const dvTag=p=>p.nv>1?`<span class="tag dv" title="Esta persona tiene ${p.nv} v�
 function list(d){const s=SORT;const a=d.slice().sort((x,y)=>{const A=s.k=="nombres"?x.nombres:x[s.k],B=s.k=="nombres"?y.nombres:y[s.k];
   if(A==null)return 1;if(B==null)return -1;return (A instanceof Date||typeof A=="number"?A-B:String(A).localeCompare(B,"es"))*s.d});
  {const np=new Set(a.map(p=>p.pid)).size;$("#ltitle").textContent=np==a.length?`Personal (${a.length})`:`Personal (${np} personas · ${a.length} vínculos)`}const v=a.slice(0,LIM);
- $("#cards").innerHTML=v.length?v.map(p=>`<div class="person"><div class="nm">${gic(p)}${nombre(p)}${dvTag(p)}</div><div style="margin-top:4px"><span class="tag">${p.mod}</span><span class="tag ${stc(p.est)}">${p.est}</span></div>
-  <div class="meta">${p.organo}${p.unidad&&p.unidad!="Sin unidad orgánica"?" · "+p.unidad:""}</div>${p.cargo?`<div class="meta"><b>${p.cargo}</b></div>`:""}<div class="meta">${p.edad!=null?p.edad+" años · ":""}Inicio ${fmt(p.ini)} · Término ${p.fin?fmt(p.fin):"sin término"}</div><div class="meta">Tiempo de servicio: hoy ${fmtSvc(p.sh)}${p.fin?` · al ${fmt(p.fin)} ${fmtSvc(p.st)}`:""}</div></div>`).join(""):'<div class="empty">No hay personas con estos filtros.</div>';
- $("#tb").innerHTML=v.map(p=>`<tr><td><span class="nmc">${gic(p)}<b>${nombre(p)}</b>${dvTag(p)}</span></td><td>${p.edad??"—"}</td><td><span class="tag">${p.mod}</span></td><td>${p.organo}</td><td>${p.unidad}</td><td>${p.cargo||"—"}</td><td>${fmt(p.ini)}</td><td>Hoy: ${fmtSvc(p.sh)}${p.fin?`<br><small>Al ${fmt(p.fin)}: ${fmtSvc(p.st)}</small>`:""}</td><td><span class="tag ${stc(p.est)}">${p.fin?fmt(p.fin):"Sin término"}</span></td></tr>`).join("");
+ $("#cards").innerHTML=v.length?v.map(p=>`<div class="person"><div class="nm">${gic(p)}${nombre(p)}${dvTag(p)}</div><div style="margin-top:4px"><span class="tag">${dd(p.mod)}</span><span class="tag ${stc(p.est)}">${p.est}</span></div>
+  <div class="meta">${dd(p.organo)}${p.unidad&&p.unidad!="Sin unidad orgánica"?" · "+p.unidad:""}</div>${p.cargo?`<div class="meta"><b>${p.cargo}</b></div>`:""}<div class="meta">${p.edad!=null?p.edad+" años · ":""}Inicio ${fmt(p.ini)} · Término ${p.fin?fmt(p.fin):"—"}</div><div class="meta">Tiempo de servicio: hoy ${fmtSvc(p.sh)}${p.fin?` · al ${fmt(p.fin)} ${fmtSvc(p.st)}`:""}</div></div>`).join(""):'<div class="empty">No hay personas con estos filtros.</div>';
+ $("#tb").innerHTML=v.map(p=>`<tr><td><span class="nmc">${gic(p)}<b>${nombre(p)}</b>${dvTag(p)}</span></td><td>${p.edad??"—"}</td><td><span class="tag">${dd(p.mod)}</span></td><td>${dd(p.organo)}</td><td>${dd(p.unidad)}</td><td>${p.cargo||"—"}</td><td>${fmt(p.ini)}</td><td>Hoy: ${fmtSvc(p.sh)}${p.fin?`<br><small>Al ${fmt(p.fin)}: ${fmtSvc(p.st)}</small>`:""}</td><td><span class="tag ${stc(p.est)}">${p.fin?fmt(p.fin):"—"}</span></td></tr>`).join("");
  $("#more").innerHTML=a.length>LIM?`<button class="btn" id="mb">Ver más (${a.length-LIM})</button>`:"";if($("#mb"))$("#mb").onclick=()=>{LIM+=50;list(filt())}}
 document.querySelectorAll("th").forEach(t=>t.onclick=()=>{SORT=SORT.k==t.dataset.k?{k:t.dataset.k,d:-SORT.d}:{k:t.dataset.k,d:1};list(filt())});
 
@@ -523,7 +527,7 @@ function url(){const p=new URLSearchParams();if(F.mod.length)p.set("m",F.mod.joi
  if(F.gen.length)p.set("g",F.gen.join("~"));if(F.est.length)p.set("e",F.est.join("~"));if(F.tsv.length)p.set("t",F.tsv.join("~"));if(F.q)p.set("q",F.q);const s=p.toString();history.replaceState(null,"",s?"?"+s:location.pathname)}
 function readURL(){const p=new URLSearchParams(location.search),a=k=>p.get(k)?p.get(k).split("~"):[];F.mod=a("m");F.org=a("o");F.uni=a("u");F.gen=a("g");F.est=a("e");F.tsv=a("t");F.q=p.get("q")||""}
 $("#share").onclick=async()=>{const base=SHARE_URL||location.origin+location.pathname;const l=base+(location.search||"");
- try{if(navigator.share){await navigator.share({title:"Dotación de Personal · MPCH",url:l})}else{await navigator.clipboard.writeText(l);alert("Enlace copiado")}}catch(e){}}
+ try{if(navigator.share){await navigator.share({title:"Estado situacional del personal · MPCH",url:l})}else{await navigator.clipboard.writeText(l);alert("Enlace copiado")}}catch(e){}}
 readURL();load();
 $("#refresh").onclick=()=>load(true);
 setInterval(()=>{if(!document.hidden)load()},REFRESH_MS);
