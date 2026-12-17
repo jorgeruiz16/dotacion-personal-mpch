@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#00528C">
 <title>Estado situacional del personal · MPCH</title>
 <link rel="icon" href="assets/logo-vertical.png">
@@ -216,7 +216,17 @@ h1:after{background:var(--celeste);height:5px;width:64%}
 @media(min-width:700px){.kicon{width:104px;height:104px}.kicon svg{width:62px;height:62px}}
 @media(min-width:700px){h1{max-width:calc(100% - 200px)}}
 .seg{display:flex;gap:6px;margin:0 0 10px;flex-wrap:wrap}.seg button{border:1px solid #00528C;background:#fff;color:#00528C;border-radius:999px;padding:6px 12px;font:600 12px/1 inherit;cursor:pointer}.seg button.on{background:#00528C;color:#fff}
-.hero .hsub{margin:2px 0 0;font-size:14px;font-weight:700;color:var(--celeste);position:relative}.hero .hupd{margin:4px 0 0;font-size:12px;color:#fff;opacity:.9;position:relative}
+.hero .hsub{margin:2px 0 0;font-size:14px;font-weight:700;color:var(--celeste);position:relative}
+@media(max-width:999px){
+body{padding-bottom:calc(98px + env(safe-area-inset-bottom))}
+nav{left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;padding:6px;gap:4px;background:var(--azul);border:0;border-radius:26px;box-shadow:0 12px 30px rgba(0,40,80,.40),0 2px 8px rgba(0,40,80,.28)}
+nav button{min-height:54px;padding:8px 4px 7px;border-radius:20px;color:rgba(255,255,255,.80);font-size:11.5px;font-weight:600;font-family:inherit;transition:background .2s,color .2s}
+nav button .ic{width:22px;height:22px;margin:0 auto 3px;opacity:1}
+nav button.on{background:#fff;color:var(--azul);font-weight:700}
+nav button.on:before{display:none}
+nav .badge{top:3px;left:auto;right:calc(50% - 26px);background:var(--naranja);color:var(--navy);box-shadow:0 0 0 2px var(--azul)}
+nav button.on .badge{box-shadow:0 0 0 2px #fff}
+}
 </style>
 </head>
 <body>
@@ -226,7 +236,6 @@ h1:after{background:var(--celeste);height:5px;width:64%}
  <div class="hero"><div class="hwrap">
  <h1>Estado situacional del personal</h1>
  <p class="hsub">MPCH · Situación al cierre de la gestión 2023–2026</p>
- <p class="hupd" id="hupd">Cargando datos…</p>
  <img class="esl" src="assets/eslogan.png" alt="Juntos haciendo historia">
  </div></div>
  <svg class="wave" viewBox="0 0 1440 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0,40 L0,20 C200,42 420,2 720,16 C1000,30 1220,42 1440,12 L1440,40 Z" fill="#F4F9FD"/></svg>
@@ -379,8 +388,7 @@ async function traer(){let ult=null;for(const u of urlsHoja()){try{const c=new A
   const r=await fetch(u,{cache:"no-store",signal:c.signal});clearTimeout(to);if(!r.ok)throw new Error(r.status);
   const t=await r.text();if(/^\s*<(!doctype|html)/i.test(t))throw new Error("no accesible");
   const rows=parseCSV(t);if(rows.length)return rowsToRegs(rows)}catch(e){ult=e}}throw ult||new Error("sin datos")}
-function estado_(msg,cls){const e=$("#upd");e.className="fecha "+(cls||"");e.innerHTML=msg;
- const u=$("#hupd");if(u)u.textContent=DEMO?"Datos de ejemplo · la hoja no se pudo leer":LASTOK?"Datos actualizados al "+LASTOK.toLocaleDateString("es-PE",{day:"2-digit",month:"2-digit",year:"numeric"})+" · "+LASTOK.toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit"}):"Cargando datos…"}
+function estado_(msg,cls){const e=$("#upd");e.className="fecha "+(cls||"");e.innerHTML=msg}
 const dd=v=>!v||v=="Sin dato"||v=="Sin unidad orgánica"?"—":v;
 function hora(d){return d.toLocaleString("es-PE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}
 async function load(manual){if(LOADING)return;LOADING=true;const b=$("#refresh");b.classList.add("busy");b.disabled=true;estado_("Actualizando…");
@@ -418,23 +426,26 @@ function modSelect(){const set=modSet(),G=["D.L. 276","D.L. 1057"],cur=F.mod;let
  others.filter(v=>!MODS.includes(v)).forEach(v=>html+=o(v,v));return html+"</select>"}
 function filterHTML(){const mods=[...MODS,...uniq(p=>p.mod).filter(m=>!MODS.includes(m))].filter(m=>DATA.some(p=>p.mod==m)||/1057 – (Indeterminado|Determinado|Confianza)$/.test(m));
  const orgs=uniq(p=>p.organo),unis=[...new Set(DATA.filter(p=>!F.org.length||F.org.includes(p.organo)).map(p=>p.unidad))].sort((a,b)=>a.localeCompare(b,"es"));
- return `<div class="fgrp"><label class="t">Buscar nombre, código o unidad</label><input type="search" id="fq" value="${F.q.replace(/"/g,"&quot;")}" placeholder="Escriba aquí…"></div>
+ return `<div class="fgrp"><label class="t">Buscar nombre, código o unidad</label><input type="search" id="fq" enterkeyhint="search" autocomplete="off" autocapitalize="off" value="${F.q.replace(/"/g,"&quot;")}" placeholder="Escriba aquí…"></div>
  <div class="fgrp"><label class="t">Modalidad contractual</label>${modSelect()}</div>
  <div class="fgrp"><label class="t">Órgano</label><select id="fo"><option value="">Todos</option>${orgs.map(o=>`<option ${F.org.length==1&&F.org[0]==o?"selected":""}>${o}</option>`).join("")}</select></div>
  <div class="fgrp"><label class="t">Unidad orgánica</label><select id="fu"><option value="">Todas</option>${unis.map(u=>`<option ${F.uni[0]==u?"selected":""}>${u}</option>`).join("")}</select></div>
  <div class="fgrp"><label class="t">Género</label>${opts("gen",["Femenino","Masculino"])}</div>
  <div class="fgrp"><label class="t">Estado del vínculo</label>${opts("est",["Vigente sin término","Vigente con término","Por vencer","Vencido","Por iniciar"])}</div>
- <div class="fgrp"><label class="t">Edad (años)</label><div class="two"><input type="number" id="fe1" placeholder="Desde" value="${F.emin}"><input type="number" id="fe2" placeholder="Hasta" value="${F.emax}"></div></div>
+ <div class="fgrp"><label class="t">Edad (años)</label><div class="two"><input type="number" id="fe1" enterkeyhint="search" placeholder="Desde" value="${F.emin}"><input type="number" id="fe2" enterkeyhint="search" placeholder="Hasta" value="${F.emax}"></div></div>
  <button class="btn ghost onlymobile-no" id="fclear" style="width:100%">Limpiar filtros</button>`}
 function buildFilters(){const h=filterHTML();$("#side").innerHTML="<h2 style='margin-top:0;color:#00528C;font-size:15px'>Filtros</h2>"+h;$("#pbody").innerHTML=h;bind()}
 function bind(){document.querySelectorAll(".opt").forEach(e=>e.onclick=()=>{const k=e.dataset.k,v=e.dataset.v,a=F[k],i=a.indexOf(v);i<0?a.push(v):a.splice(i,1);sync(true)});
- document.querySelectorAll("#fq").forEach(e=>e.oninput=()=>{F.q=e.value;sync(false)});
+ document.querySelectorAll("#fq").forEach(e=>e.oninput=()=>{clearTimeout(QT);QT=setTimeout(()=>{F.q=e.value;sync(false)},250)});
  document.querySelectorAll("#fm").forEach(e=>e.onchange=()=>{const v=e.value;F.mod=!v?[]:v.startsWith("G:")?VARS(v.slice(2)):[v];sync(true)});
  document.querySelectorAll("#fo").forEach(e=>e.onchange=()=>{F.org=e.value?[e.value]:[];const ok=new Set(DATA.filter(p=>!F.org.length||F.org.includes(p.organo)).map(p=>p.unidad));F.uni=F.uni.filter(u=>ok.has(u));sync(true)});
  document.querySelectorAll("#fu").forEach(e=>e.onchange=()=>{F.uni=e.value?[e.value]:[];sync(true)});
- document.querySelectorAll("#fe1").forEach(e=>e.oninput=()=>{F.emin=e.value;sync(false)});
- document.querySelectorAll("#fe2").forEach(e=>e.oninput=()=>{F.emax=e.value;sync(false)});
+ document.querySelectorAll("#fe1").forEach(e=>e.oninput=()=>{clearTimeout(QT);QT=setTimeout(()=>{F.emin=e.value;sync(false)},250)});
+ document.querySelectorAll("#fe2").forEach(e=>e.oninput=()=>{clearTimeout(QT);QT=setTimeout(()=>{F.emax=e.value;sync(false)},250)});
+ document.querySelectorAll("#fq,#fe1,#fe2").forEach(e=>e.onkeydown=ev=>{if(ev.key!="Enter")return;ev.preventDefault();clearTimeout(QT);if(e.id=="fq")F.q=e.value;else if(e.id=="fe1")F.emin=e.value;else F.emax=e.value;sync(false);e.blur();aplicarPanel()});
  document.querySelectorAll("#fclear").forEach(e=>e.onclick=clear)}
+let QT=null;
+function aplicarPanel(){$("#panel").classList.remove("open");if(window.ajustaPanel)ajustaPanel();if(nF())go("list");else window.scrollTo({top:0})}
 function sync(rebuild){LIM=30;if(rebuild)buildFilters();render();url()}
 function clear(){SHOWLIST=false;F={mod:[],org:[],uni:[],gen:[],est:[],tsv:[],q:"",emin:"",emax:""};sync(true)}
 function nF(){return F.mod.length+F.org.length+F.uni.length+F.gen.length+F.est.length+F.tsv.length+(F.q?1:0)+(F.emin!==""||F.emax!==""?1:0)}
@@ -445,7 +456,7 @@ function render(){const d=filt();
  document.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{if(c.dataset.t)F.tsv=F.tsv.filter(x=>x!=c.dataset.t);else if(c.dataset.q)F.q="";else if(c.dataset.e){F.emin="";F.emax=""}else for(const k of["mod","org","uni","gen","est"])F[k]=F[k].filter(x=>x!=c.dataset.v);sync(true)});
  kpis(d);modChart(d);orgChart(d);r276(d);casCard(d);detChart(d);
  antig(d);
- list(d);const vis=SHOWLIST||nF()>0;$("#list").style.display=vis?"":"none";$("#backbar").style.display=vis?"":"none";$("#kpis").style.display=vis?"none":"";document.querySelector(".grid").style.display=vis?"none":"";if(vis&&!WASVIS)window.scrollTo({top:0});WASVIS=vis;$("#verwrap").style.display=vis?"none":"";$("#verlista").textContent=`Ver listado del personal (${d.length})`}
+ list(d);const vis=SHOWLIST||nF()>0;$("#list").style.display=vis?"":"none";$("#backbar").style.display=vis?"":"none";$("#kpis").style.display=vis?"none":"";document.querySelector(".grid").style.display=vis?"none":"";if(vis&&!WASVIS)window.scrollTo({top:0});WASVIS=vis;$("#n-home").classList.toggle("on",!vis);$("#n-list").classList.toggle("on",vis);{const np=new Set(d.map(p=>p.pid)).size;$("#papply").textContent="Ver resultados ("+np+")"}$("#verwrap").style.display=vis?"none":"";$("#verlista").textContent=`Ver listado del personal (${d.length})`}
 function avg(a){return a.length?a.reduce((x,y)=>x+y,0)/a.length:0}
 function kpis(d){const P=personas(d),dVig=d.filter(p=>p.est!="Vencido"),PV=personas(dVig),tV=PV.length,conc=P.length-tV,multi=PV.filter(p=>p.vin>1).length,t=P.length,dv=P.filter(p=>p.vin>1).length,f=P.filter(p=>p.genero=="Femenino").length,m=P.filter(p=>p.genero=="Masculino").length,gt=f+m,ed=P.filter(p=>p.edad!=null).map(p=>p.edad);
  const pv=new Set(d.filter(p=>p.est=="Por vencer").map(p=>p.pid)).size;
@@ -519,9 +530,12 @@ document.querySelectorAll("th").forEach(t=>t.onclick=()=>{SORT=SORT.k==t.dataset
 
 function go(w){if(w=="list"){SHOWLIST=true;render()}["home","list"].forEach(x=>{$("#n-"+x).classList.toggle("on",x==w)});
  window.scrollTo({top:0})}
-$("#verlista").onclick=()=>go("list");$("#back").onclick=()=>{clear();window.scrollTo({top:0})};$("#n-home").onclick=()=>go("home");$("#n-list").onclick=()=>go("list");
-$("#n-filt").onclick=()=>$("#panel").classList.add("open");
-$("#pclose").onclick=$("#papply").onclick=()=>{$("#panel").classList.remove("open");if(nF())go("list")};
+$("#verlista").onclick=()=>go("list");$("#back").onclick=()=>{clear();window.scrollTo({top:0})};$("#n-home").onclick=()=>{clear();window.scrollTo({top:0,behavior:"smooth"})};$("#n-list").onclick=()=>go("list");
+const PN=$("#panel");
+function ajustaPanel(){if(!window.visualViewport)return;const vv=window.visualViewport;if(PN.classList.contains("open")){PN.style.inset="auto";PN.style.left="0";PN.style.right="0";PN.style.top=vv.offsetTop+"px";PN.style.height=vv.height+"px"}else{PN.style.inset="";PN.style.left=PN.style.right=PN.style.top=PN.style.height=""}}
+if(window.visualViewport){visualViewport.addEventListener("resize",ajustaPanel);visualViewport.addEventListener("scroll",ajustaPanel)}
+$("#n-filt").onclick=()=>{PN.classList.add("open");ajustaPanel()};
+$("#pclose").onclick=$("#papply").onclick=()=>{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();aplicarPanel()};
 $("#pclear").onclick=clear;
 function url(){const p=new URLSearchParams();if(F.mod.length)p.set("m",F.mod.join("~"));if(F.org.length)p.set("o",F.org.join("~"));if(F.uni.length)p.set("u",F.uni.join("~"));
  if(F.gen.length)p.set("g",F.gen.join("~"));if(F.est.length)p.set("e",F.est.join("~"));if(F.tsv.length)p.set("t",F.tsv.join("~"));if(F.q)p.set("q",F.q);const s=p.toString();history.replaceState(null,"",s?"?"+s:location.pathname)}
